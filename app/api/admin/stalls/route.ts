@@ -95,12 +95,16 @@ export async function PATCH(request: Request) {
   }
 
   const { id, ...updates } = body;
-  const payload: Record<string, unknown> = { ...updates };
-  if (typeof updates.vip_alert_active === "boolean") {
-    payload.vip_alert_at = updates.vip_alert_active
-      ? new Date().toISOString()
-      : null;
-  }
+  const payload = {
+    ...updates,
+    ...(typeof updates.vip_alert_active === "boolean"
+      ? {
+          vip_alert_at: updates.vip_alert_active
+            ? new Date().toISOString()
+            : null,
+        }
+      : {}),
+  };
 
   const { data, error } = await admin
     .from("stalls")
@@ -121,27 +125,4 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const user = await getActiveUser();
   if (user?.role !== "super_admin") {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
-  const admin = createAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { error: "supabase_not_configured" },
-      { status: 503 },
-    );
-  }
-
-  const id = new URL(request.url).searchParams.get("id");
-  if (!id) {
-    return NextResponse.json({ error: "missing_id" }, { status: 400 });
-  }
-
-  const { error } = await admin.from("stalls").delete().eq("id", id);
-  if (error) {
-    return NextResponse.json(
-      { error: "db_error", message: error.message },
-      { status: 400 },
-    );
-  }
-  return NextResponse.json({ ok: true });
-}
+    return NextResponse.json({ error: "forbidden" }, { status: 403
