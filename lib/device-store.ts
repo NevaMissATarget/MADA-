@@ -2,7 +2,7 @@
 
 import type {
   Catch,
-  RedCrescentEntry,
+  RedCrescentLedgerEntry,
   Stall,
   VipLotReservation,
 } from "@/types/database";
@@ -13,7 +13,7 @@ export interface DeviceMarketState {
   stalls?: Stall[];
   catches?: Catch[];
   reservations?: VipLotReservation[];
-  ledger?: RedCrescentEntry[];
+  ledger?: RedCrescentLedgerEntry[];
   updatedAt?: string;
 }
 
@@ -54,7 +54,7 @@ export function clearDeviceState(): void {
   }
 }
 
-export function appendDeviceLedgerEntry(entry: RedCrescentEntry): void {
+export function appendDeviceLedgerEntry(entry: RedCrescentLedgerEntry): void {
   const current = loadDeviceState();
   const ledger = [entry, ...(current.ledger ?? [])].slice(0, 60);
   saveDeviceState({ ledger });
