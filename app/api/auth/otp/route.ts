@@ -104,7 +104,7 @@ export async function POST(request: Request) {
     response.cookies.set(OTP_COOKIE, challengeToken, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: false,
       path: "/",
       maxAge: 600,
     });
