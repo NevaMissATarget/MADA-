@@ -266,7 +266,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
             <h2 id="market-heading" className="font-display text-3xl text-gulf sm:text-4xl">
               {t.market.heading}
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-gulf/75">{t.market.lede}</p>
+            <p className="mt-1 max-w-2xl text-sm text-gulf/75">{t.market.subheading}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a
