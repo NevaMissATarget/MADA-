@@ -9,6 +9,7 @@ import {
   mapsDirUrl,
   mapsEmbedUrl,
   speciesKeyOfCatch,
+  stallPageHref,
   type MarketSnapshot,
 } from "@/lib/market-shared";
 import { loadDeviceState } from "@/lib/device-store";
@@ -56,6 +57,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
   const [stalls, setStalls] = useState<Stall[]>(initial.stalls);
   const [catches, setCatches] = useState<Catch[]>(initial.catches);
 
+  // Advanced browsing state
   const [search, setSearch] = useState("");
   const [speciesFilter, setSpeciesFilter] = useState<string | null>(null);
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
@@ -63,6 +65,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
   const [minWeight, setMinWeight] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<SortMode>("bay");
 
+  // Map & selection state
   const [mapMode, setMapMode] = useState<MapViewMode>("dock");
   const [mapFocusStallId, setMapFocusStallId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -291,6 +294,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
           </div>
         </div>
 
+        {/* Enhanced Browsing & Filter Bar */}
         <div className="mt-5 space-y-3 border border-line bg-paper p-4">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
             <input
@@ -400,7 +404,9 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
           </div>
         </div>
 
+        {/* Two-column layout: Live Directory + Map (Dock Plan OR Google Maps) */}
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          {/* Left: Directory */}
           <div className="flex max-h-[460px] flex-col border border-line bg-paper">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <span className="label-mono text-gulf/70">
@@ -477,6 +483,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
             </div>
           </div>
 
+          {/* Right: Dual Map Switcher (Harbor Dock Plan OR Live Google Maps) */}
           <div className="flex flex-col border border-line bg-paper">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
               <div className="flex items-center gap-2">
@@ -518,6 +525,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                   role="img"
                   aria-label="Al Mirfa Port Dock Plan"
                 >
+                  {/* Water & Quay */}
                   <rect x="0" y="0" width="120" height="510" fill="#FBF9F4" stroke="#D6CFC2" />
                   <text
                     x="60"
@@ -643,6 +651,8 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
         <StallDrawer
           stall={selectedStall}
           catches={catchesFor(selectedStall.id)}
+          mapsUrl={mapsDirUrl(selectedStall.latitude, selectedStall.longitude)}
+          stallHref={stallPageHref(selectedStall.code)}
           onClose={() => setSelectedId(null)}
         />
       )}
