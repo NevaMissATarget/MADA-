@@ -1,0 +1,147 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getActiveUser } from "@/lib/auth-session";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+
+const CreateStallSchema = z.object({
+  code: z.string().trim().min(2).max(16),
+  name_en: z.string().trim().min(2).max(120),
+  name_ar: z.string().trim().min(2).max(120),
+  zone: z.string().trim().min(1).max(16),
+  latitude: z.number().min(23).max(26).default(24.1014),
+  longitude: z.number().min(52).max(55).default(53.4856),
+  phone: z.string().trim().max(32).optional(),
+  hours_en: z.string().trim().max(80).optional(),
+  hours_ar: z.string().trim().max(80).optional(),
+});
+
+const PatchStallSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["open", "closed", "auction"]).optional(),
+  vip_alert_active: z.boolean().optional(),
+  name_en: z.string().trim().min(2).max(120).optional(),
+  name_ar: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(32).optional(),
+  hours_en: z.string().trim().max(80).optional(),
+  hours_ar: z.string().trim().max(80).optional(),
+});
+
+export async function POST(request: Request) {
+  const user = await getActiveUser();
+  if (user?.role !== "super_admin") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  const admin = createAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "supabase_not_configured" },
+      { status: 503 },
+    );
+  }
+
+  let body: z.infer<typeof CreateStallSchema>;
+  try {
+    body = CreateStallSchema.parse(await request.json());
+  } catch {
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  }
+
+  const { data, error } = await admin
+    .from("stalls")
+    .insert({
+      code: body.code.toUpperCase(),
+      name_en: body.name_en,
+      name_ar: body.name_ar,
+      zone: body.zone.toUpperCase(),
+      latitude: body.latitude,
+      longitude: body.longitude,
+      status: "open",
+      phone: body.phone ?? null,
+      hours_en: body.hours_en ?? "06:00–14:00 · Daily",
+      hours_ar: body.hours_ar ?? "06:00–14:00 · يوميًا",
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    return NextResponse.json(
+      { error: "db_error", message: error.message },
+      { status: 400 },
+    );
+  }
+  return NextResponse.json({ ok: true, stall: data });
+}
+
+export async function PATCH(request: Request) {
+  const user = await getActiveUser();
+  if (user?.role !== "super_admin") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  const admin = createAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "supabase_not_configured" },
+      { status: 503 },
+    );
+  }
+
+  let body: z.infer<typeof PatchStallSchema>;
+  try {
+    body = PatchStallSchema.parse(await request.json());
+  } catch {
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  }
+
+  const { id, ...updates } = body;
+  const payload: Record<string, unknown> = { ...updates };
+  if (typeof updates.vip_alert_active === "boolean") {
+    payload.vip_alert_at = updates.vip_alert_active
+      ? new Date().toISOString()
+      : null;
+  }
+
+  const { data, error } = await admin
+    .from("stalls")
+    .update(payload)
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    return NextResponse.json(
+      { error: "db_error", message: error.message },
+      { status: 400 },
+    );
+  }
+  return NextResponse.json({ ok: true, stall: data });
+}
+
+export async function DELETE(request: Request) {
+  const user = await getActiveUser();
+  if (user?.role !== "super_admin") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  const admin = createAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "supabase_not_configured" },
+      { status: 503 },
+    );
+  }
+
+  const id = new URL(request.url).searchParams.get("id");
+  if (!id) {
+    return NextResponse.json({ error: "missing_id" }, { status: 400 });
+  }
+
+  const { error } = await admin.from("stalls").delete().eq("id", id);
+  if (error) {
+    return NextResponse.json(
+      { error: "db_error", message: error.message },
+      { status: 400 },
+    );
+  }
+  return NextResponse.json({ ok: true });
+}

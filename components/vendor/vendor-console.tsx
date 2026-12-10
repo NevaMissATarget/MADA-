@@ -1,0 +1,1259 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { clearDeviceState, loadDeviceState, saveDeviceState } from "@/lib/device-store";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { MenuBoard } from "@/components/board/menu-board";
+import { BoardActions } from "@/components/board/board-actions";
+import { AlertCountdown, Countdown } from "@/components/countdown";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { normalizeCatch, normalizeStall } from "@/lib/market-shared";
+import { escrowPenalty, escrowTotal, round2 } from "@/lib/escrow";
+import type { Catch, Stall, StallStatus, VipLotReservation } from "@/types/database";
+
+export interface VendorSession {
+  id: string;
+  fullName: string;
+  isAdmin?: boolean;
+}
+
+const VOICE_LANGS = [
+  { code: "ar-AE", label: "العربية (ar-AE)" },
+  { code: "ur-PK", label: "اردو (ur-PK)" },
+  { code: "ml-IN", label: "മലയാളം (ml-IN)" },
+  { code: "en", label: "English" },
+] as const;
+
+type VoiceLang = (typeof VOICE_LANGS)[number]["code"];
+
+interface ParsedPreview {
+  fish_en: string;
+  fish_ar: string;
+  qty_kg: number;
+  price_aed: number;
+  notes_en: string;
+  notes_ar: string;
+}
+
+/** Shown by the server page when a non-vendor account opens /vendor. */
+export function VendorAccessNotice() {
+  const { t } = useLanguage();
+  return (
+    <div className="blueprint border-b border-line">
+      <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center px-4 py-12 sm:px-6">
+        <div className="card px-6 py-8 sm:px-8">
+          <p className="label-mono flex items-center gap-2 text-terracotta">
+            <span className="inline-block h-2 w-2 bg-terracotta" aria-hidden />
+            {t.vendor.accessTitle}
+          </p>
+          <h1 className="mt-3 font-display text-3xl text-gulf">
+            {t.vendor.accessTitle}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-gulf/70">
+            {t.vendor.accessBody}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/signup" className="btn btn-primary">
+              {t.vendor.accessJoin}
+            </Link>
+            <Link href="/" className="btn btn-ghost">
+              {t.market.heading}
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Zero-friction vendor console: one-time stall setup, the daily open/closed
+ * toggle, VIP alert, voice/text catch drop (AI-parsed) and the live menu
+ * board. In demo mode (no Supabase) everything runs on local state so the
+ * full flow is demonstrable in preview.
+ */
+const AUTO_AR_FISH: Array<[RegExp, string]> = [
+  [/hamour|hamor|grouper/i, "هامور"],
+  [/kingfish|kanaad|kanad/i, "كنعد"],
+  [/shaari|shari|sheri|emperor/i, "شعري"],
+  [/safi|rabbitfish/i, "صافي"],
+  [/prawn|shrimp|robyan/i, "روبيان الخليج"],
+  [/subaiti|sobaity|seabream|bream/i, "سبيطي"],
+  [/crab|qabqoub/i, "قبقوب أزرق"],
+  [/squid|calamari|khathaq/i, "خثاق طازج"],
+  [/sultan|ibrahim|mullet/i, "سلطان إبراهيم"],
+  [/zubaidi|pomfret/i, "زبيدي"],
+  [/jesh|trevally/i, "جش"],
+  [/nagroor|grunter/i, "نقرور"],
+  [/faskar/i, "فسكر"],
+];
+function autoArabicFish(en: string): string {
+  for (const [re, ar] of AUTO_AR_FISH) {
+    if (re.test(en)) return ar;
+  }
+  return "";
+}
+
+export function VendorConsole({
+  demo,
+  session,
+  stalls,
+  catches,
+  reservations,
+}: {
+  demo: boolean;
+  session: VendorSession | null;
+  stalls: Stall[];
+  catches: Catch[];
+  reservations: VipLotReservation[];
+}) {
+  const { t, lang } = useLanguage();
+
+  const [allStalls, setAllStalls] = useState<Stall[]>(stalls);
+  const [myStall, setMyStall] = useState<Stall | null>(
+    () =>
+      stalls.find((s) => s.vendor_id === session?.id) ??
+      (session?.isAdmin ? stalls[0] ?? null : null),
+  );
+  const [myCatches, setMyCatches] = useState<Catch[]>(catches);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // ── Setup form state ──
+  const [setupCode, setSetupCode] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [nameAr, setNameAr] = useState("");
+  const [phone, setPhone] = useState("");
+  const [vipContacts, setVipContacts] = useState("");
+  const [hoursEn, setHoursEn] = useState("06:00–14:00 · Sat–Thu");
+  const [hoursAr, setHoursAr] = useState("06:00–14:00 · السبت–الخميس");
+
+  // ── Catch drop state ──
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>("ar-AE");
+  const [note, setNote] = useState("");
+  const [listening, setListening] = useState(false);
+  const [parsing, setParsing] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ParsedPreview | null>(null);
+  const [previewVip, setPreviewVip] = useState(false);
+  const [published, setPublished] = useState(false);
+
+  // ── Manual fallback form ──
+  const [manualOpen, setManualOpen] = useState(true);
+  const [mEn, setMEn] = useState("");
+  const [mAr, setMAr] = useState("");
+  const [mQty, setMQty] = useState("");
+  const [mPrice, setMPrice] = useState("");
+  const [mNotesEn, setMNotesEn] = useState("");
+  const [mNotesAr, setMNotesAr] = useState("");
+  const [mVip, setMVip] = useState(false);
+
+  // ── Step 3: VIP escrow + priority notifications ──
+  const [escrowRows, setEscrowRows] = useState<VipLotReservation[]>(reservations);
+  const [vipNotifications, setVipNotifications] = useState<
+    { id: string; contact: string; link: string }[]
+  >([]);
+
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (!demo) return;
+    const saved = loadDeviceState();
+    if (saved.stalls?.length) {
+      setAllStalls(saved.stalls);
+      setMyStall((prev) => {
+        if (prev) {
+          return saved.stalls!.find((x) => x.id === prev.id) ?? saved.stalls![0] ?? prev;
+        }
+        return session?.isAdmin ? saved.stalls![0] ?? null : null;
+      });
+    }
+    if (saved.catches?.length) {
+      setMyCatches(saved.catches);
+    }
+    if (saved.reservations?.length) {
+      setEscrowRows(saved.reservations);
+    }
+    hydratedRef.current = true;
+  }, [demo, session?.isAdmin]);
+
+  useEffect(() => {
+    if (!demo || !hydratedRef.current) return;
+    const mergedStalls = myStall
+      ? [
+          ...allStalls.filter((s) => s.id !== myStall.id),
+          myStall,
+        ].sort((a, b) => a.code.localeCompare(b.code))
+      : allStalls;
+    saveDeviceState({
+      stalls: mergedStalls,
+      catches: myCatches,
+      reservations: escrowRows,
+    });
+  }, [demo, myStall, allStalls, myCatches, escrowRows]);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const logRows = useMemo(
+    () =>
+      // Locally published rows first (demo mode / fresh inserts), then the
+      // server snapshot — deduped by id, newest first.
+      [...myCatches, ...catches]
+        .filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
+        .filter((c) => c.stall_id === myStall?.id)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    [catches, myStall, myCatches],
+  );
+
+  function getClient() {
+    if (!supabaseRef.current) supabaseRef.current = createClient();
+    return supabaseRef.current;
+  }
+
+  /* ── Step 3: VIP smart-routing + escrow ─────────────────────────────── */
+
+  const activeEscrow = useMemo(
+    () => escrowRows.filter((r) => r.status === "reserved" && r.stall_id === myStall?.id),
+    [escrowRows, myStall],
+  );
+
+  /** Fisherman payout balance: completed sale totals + collected penalties. */
+  const payoutBalance = useMemo(
+    () =>
+      round2(
+        escrowRows
+          .filter((r) => r.stall_id === myStall?.id)
+          .reduce(
+            (sum, r) =>
+              sum +
+              (r.status === "completed" ? r.total_price_aed : 0) +
+              (r.status === "no_show_penalty" ? r.penalty_aed : 0),
+            0,
+          ),
+      ),
+    [escrowRows, myStall],
+  );
+
+  const parsedContacts = useMemo(
+    () =>
+      (myStall?.vip_contacts ?? "")
+        .split(/[,;\n]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 5),
+    [myStall],
+  );
+
+  /** Fires the alert: opens the 30-minute window and logs notifications. */
+  async function handleVipAlert() {
+    if (!myStall) return;
+    const activating = !myStall.vip_alert_active;
+    await patchStall({
+      vip_alert_active: activating,
+      vip_alert_at: activating ? new Date().toISOString() : null,
+    });
+    if (!activating) {
+      setVipNotifications([]);
+      return;
+    }
+    const vipLot = logRows.find((c) => c.is_vip) ?? logRows[0];
+    if (!vipLot) return;
+    if (parsedContacts.length === 0) return; // console shows the hint
+
+    setBusy(true);
+    try {
+      const res = await fetch("/api/vip/alert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stall_id: myStall.id,
+          species_en: vipLot.species_en,
+          species_ar: vipLot.species_ar,
+          price_aed: vipLot.price_per_kg_aed,
+          contacts: parsedContacts,
+          lang,
+        }),
+      });
+      const json = (await res.json()) as {
+        notifications?: { id: string; contact: string; link: string }[];
+        message?: string;
+      };
+      if (json.notifications) setVipNotifications(json.notifications);
+      else if (json.message) setNotice(json.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Settles an escrow reservation (picked up / no-show), mirroring the route. */
+  async function settleEscrow(reference: string, action: "complete" | "no_show") {
+    if (!demo && isSupabaseConfigured) {
+      const res = await fetch("/api/vip/reserve", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, reference }),
+      });
+      const json = (await res.json()) as {
+        reservation?: VipLotReservation;
+        charged_penalty_aed?: number;
+        message?: string;
+      };
+      if (!res.ok || !json.reservation) {
+        setNotice(json.message ?? "settle failed");
+        return;
+      }
+      const updated = json.reservation;
+      setEscrowRows((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      if ((json.charged_penalty_aed ?? 0) > 0) {
+        setNotice(
+          `${t.escrow.penaltyCharged}: ${json.charged_penalty_aed!.toFixed(2)} AED → ${t.vendor.payoutTitle}`,
+        );
+      }
+      return;
+    }
+    // Demo state machine — identical math to /api/vip/reserve PATCH.
+    setEscrowRows((prev) =>
+      prev.map((r) => {
+        if (r.reference !== reference) return r;
+        if (action === "complete") {
+          return { ...r, status: "completed" as const, penalty_aed: 0 };
+        }
+        const late = Date.now() > new Date(r.pickup_deadline).getTime();
+        return late || action === "no_show"
+          ? { ...r, status: "no_show_penalty" as const, penalty_aed: escrowPenalty(r.total_price_aed) }
+          : { ...r, status: "cancelled" as const };
+      }),
+    );
+  }
+
+  /* ── Setup / claim ──────────────────────────────────────────────────── */
+
+  async function handleSetup(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    const chosen = stalls.find((s) => s.code === setupCode);
+    if (!chosen) return setNotice(t.vendor.errStallRequired);
+
+    setBusy(true);
+    try {
+      const patch = {
+        vendor_id: session?.id ?? null,
+        name_en: nameEn.trim() || chosen.name_en,
+        name_ar: nameAr.trim() || chosen.name_ar,
+        phone: phone.trim() || chosen.phone,
+        vip_contacts: vipContacts.trim(),
+        hours_en: hoursEn.trim(),
+        hours_ar: hoursAr.trim(),
+      };
+
+      if (!demo && isSupabaseConfigured) {
+        const supabase = getClient();
+        const { data, error } = await supabase
+          .from("stalls")
+          .update(patch)
+          .eq("id", chosen.id)
+          .select()
+          .single();
+        if (error) {
+          setNotice(error.message);
+          return;
+        }
+        setMyStall(normalizeStall(data as Stall));
+      } else {
+        setMyStall({ ...chosen, ...patch });
+      }
+      setMyCatches([]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function switchDemoStall(code: string) {
+    const chosen = stalls.find((s) => s.code === code);
+    if (chosen) {
+      setMyStall(chosen);
+      setMyCatches([]);
+      setPreview(null);
+      setNote("");
+    }
+  }
+
+  /* ── Daily console mutations ────────────────────────────────────────── */
+
+  async function patchStall(patch: Partial<Stall>) {
+    if (!myStall) return;
+    const next = { ...myStall, ...patch };
+    setMyStall(next);
+    if (!demo && isSupabaseConfigured) {
+      if (session?.isAdmin) {
+        const res = await fetch("/api/admin/stalls", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: myStall.id, ...patch }),
+        });
+        if (!res.ok) setNotice("Could not update stall.");
+        return;
+      }
+      const supabase = getClient();
+      const { error } = await supabase.from("stalls").update(patch).eq("id", myStall.id);
+      if (error) setNotice(error.message);
+    }
+  }
+
+  async function insertCatch(row: Partial<Catch> & { stall_id: string }) {
+    const defaults: Catch = {
+      id: typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `demo-${Date.now()}`,
+      stall_id: row.stall_id,
+      species_en: row.species_en ?? "",
+      species_ar: row.species_ar ?? "",
+      quantity_kg: row.quantity_kg ?? 0,
+      price_per_kg_aed: row.price_per_kg_aed ?? 0,
+      grade: row.grade ?? "A",
+      caught_on: today,
+      auction_slot: row.auction_slot ?? null,
+      photo_url: null,
+      notes_en: row.notes_en ?? null,
+      notes_ar: row.notes_ar ?? null,
+      is_vip: row.is_vip ?? false,
+      status: "available",
+      created_at: new Date().toISOString(),
+    };
+
+    if (!demo && isSupabaseConfigured) {
+      if (session?.isAdmin) {
+        const res = await fetch("/api/admin/catches", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(defaults),
+        });
+        const json = (await res.json()) as { ok?: boolean; catchRow?: Catch; message?: string };
+        if (!res.ok || !json.catchRow) {
+          setNotice(json.message ?? "Could not publish catch.");
+          return;
+        }
+        setMyCatches((prev) => [normalizeCatch(json.catchRow as Catch), ...prev]);
+        return;
+      }
+      const supabase = getClient();
+      const { data, error } = await supabase
+        .from("catches")
+        .insert(defaults)
+        .select()
+        .single();
+      if (error) {
+        setNotice(error.message);
+        return;
+      }
+      setMyCatches((prev) => [normalizeCatch(data as Catch), ...prev]);
+    } else {
+      setMyCatches((prev) => [defaults, ...prev]);
+    }
+  }
+
+  async function markSold(id: string) {
+    setMyCatches((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, status: "sold" as const } : c)),
+    );
+    if (!demo && isSupabaseConfigured) {
+      // Protected route: flips the catch to sold and logs the +0.50 AED
+      // Emirates Red Crescent auto-donation for the completed sale.
+      const res = await fetch("/api/sale/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ catch_id: id }),
+      });
+      if (!res.ok) {
+        const json = (await res.json()) as { message?: string; error?: string };
+        setNotice(json.message ?? json.error ?? "sale failed");
+      }
+    }
+  }
+
+  async function removeCatch(id: string) {
+    setMyCatches((prev) => prev.filter((c) => c.id !== id));
+    if (!demo && isSupabaseConfigured) {
+      if (session?.isAdmin) {
+        const res = await fetch(`/api/admin/catches?id=${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) setNotice("Could not remove catch.");
+        return;
+      }
+      const supabase = getClient();
+      const { error } = await supabase.from("catches").delete().eq("id", id);
+      if (error) setNotice(error.message);
+    }
+  }
+
+  /* ── Voice input (Web Speech API) ───────────────────────────────────── */
+
+  const recRef = useRef<{ stop(): void } | null>(null);
+
+  const speechSupported =
+    typeof window !== "undefined" &&
+    ("webkitSpeechRecognition" in window || "SpeechRecognition" in window);
+
+  function toggleListening() {
+    if (listening) {
+      (recRef.current as { stop(): void } | null)?.stop();
+      setListening(false);
+      return;
+    }
+    if (!speechSupported) return;
+    const Ctor =
+      (window as unknown as Record<string, unknown>)["SpeechRecognition"] ??
+      (window as unknown as Record<string, unknown>)["webkitSpeechRecognition"];
+    const rec = new (Ctor as new () => {
+      lang: string;
+      interimResults: boolean;
+      continuous: boolean;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: ((e: { error?: string }) => void) | null;
+      onend: (() => void) | null;
+      start(): void;
+      stop(): void;
+    })();
+    rec.lang = voiceLang;
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (e) => {
+      const transcript = Array.from({ length: e.results.length }, (_, i) => e.results[i][0].transcript).join(" ");
+      setNote((current) => (current ? `${current} ${transcript}` : transcript));
+    };
+    rec.onerror = (e) => {
+      setListening(false);
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        setAiNotice(t.vendor.micDenied);
+      }
+    };
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    rec.start();
+    setListening(true);
+  }
+
+  /* ── AI parse + publish ─────────────────────────────────────────────── */
+
+  async function handleParse(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAiNotice(null);
+    setPublished(false);
+    if (note.trim().length < 2) return;
+
+    setParsing(true);
+    try {
+      const res = await fetch("/api/ai/translate-catch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: note.trim(), lang: voiceLang }),
+      });
+      const json = (await res.json()) as {
+        parsed?: ParsedPreview;
+        error?: string;
+        message?: string;
+      };
+
+      if (!res.ok || !json.parsed) {
+        const reason =
+          json.error === "missing_key"
+            ? t.vendor.aiMissingKey
+            : json.message
+              ? json.message.slice(0, 120)
+              : t.vendor.aiError;
+        setAiNotice(t.vendor.aiUnavailable.replace("{reason}", reason));
+        setManualOpen(true);
+        return;
+      }
+
+      setPreview(json.parsed);
+      setPreviewVip(json.parsed.price_aed >= 55);
+    } catch {
+      setAiNotice(t.vendor.aiUnavailable.replace("{reason}", t.vendor.aiError));
+      setManualOpen(true);
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  async function handlePublish() {
+    if (!preview || !myStall) return;
+    setBusy(true);
+    try {
+      await insertCatch({
+        stall_id: myStall.id,
+        species_en: preview.fish_en,
+        species_ar: preview.fish_ar,
+        quantity_kg: preview.qty_kg,
+        price_per_kg_aed: preview.price_aed,
+        notes_en: preview.notes_en || null,
+        notes_ar: preview.notes_ar || null,
+        is_vip: previewVip,
+        auction_slot: "catch drop",
+      });
+      setPublished(true);
+      setPreview(null);
+      setNote("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleManualPublish(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!myStall || !mEn.trim() || !mAr.trim()) return;
+    setBusy(true);
+    try {
+      await insertCatch({
+        stall_id: myStall.id,
+        species_en: mEn.trim(),
+        species_ar: mAr.trim(),
+        quantity_kg: Number(mQty) || 0,
+        price_per_kg_aed: Number(mPrice) || 0,
+        notes_en: mNotesEn.trim() || null,
+        notes_ar: mNotesAr.trim() || null,
+        is_vip: mVip,
+        auction_slot: "manual entry",
+      });
+      setMEn("");
+      setMAr("");
+      setMQty("");
+      setMPrice("");
+      setMNotesEn("");
+      setMNotesAr("");
+      setMVip(false);
+      setPublished(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* ── Render ─────────────────────────────────────────────────────────── */
+
+  const unclaimed = stalls.filter((s) => demo || !s.vendor_id);
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <p className="label-mono flex items-center gap-2 text-gulf/60">
+        <span className="inline-block h-2 w-2 bg-terracotta" aria-hidden />
+        {t.nav.vendor}
+      </p>
+      <h1 className="mt-3 font-display text-4xl text-gulf sm:text-5xl">
+        {t.vendor.title}
+      </h1>
+      <p className="mt-3 max-w-2xl text-base leading-relaxed text-gulf/75">
+        {t.vendor.lede}
+      </p>
+
+      {demo && (
+        <div role="note" className="mt-6 border border-line bg-paper px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-xs leading-relaxed text-gulf/70">
+              {t.vendor.demoBanner}
+            </p>
+            <label className="label-mono flex items-center gap-2 text-gulf/60">
+              {t.vendor.demoSwitch}
+              <select
+                value={myStall?.code ?? ""}
+                onChange={(e) => switchDemoStall(e.target.value)}
+                className="input input-auto font-mono text-xs"
+              >
+                {stalls.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {notice && (
+        <p role="alert" className="mt-4 border border-terracotta bg-terracotta/10 px-3 py-2 text-sm text-terracotta">
+          {notice}
+        </p>
+      )}
+
+      {session?.isAdmin && (
+        <div className="mb-6 border border-terracotta/40 bg-terracotta/10 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="label-mono rounded-[2px] bg-terracotta px-2 py-0.5 text-[10px] text-limestone">
+                PORT MANAGEMENT
+              </span>
+              <label className="label-mono text-xs text-gulf" htmlFor="admin-stall-select">
+                {lang === "en" ? "Active Stall:" : "الكشك النشط:"}
+              </label>
+              <select
+                id="admin-stall-select"
+                className="input h-8 w-auto py-0 text-xs"
+                value={myStall?.id ?? ""}
+                onChange={(e) => {
+                  const found = allStalls.find((st) => st.id === e.target.value) ?? null;
+                  setMyStall(found);
+                }}
+              >
+                {allStalls.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.code} — {lang === "ar" ? st.name_ar : st.name_en}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                clearDeviceState();
+                window.location.reload();
+              }}
+              className="btn btn-ghost btn-sm text-xs"
+            >
+              {lang === "en" ? "Reset Local Demo Data" : "إعادة ضبط البيانات التجريبية"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── One-time setup ─────────────────────────────────────────── */}
+      {!myStall ? (
+        <form onSubmit={handleSetup} className="card mt-8 px-6 py-6 sm:px-8" noValidate>
+          <p className="label-mono text-gulf/50">M1 · SETUP</p>
+          <h2 className="mt-2 font-display text-2xl text-gulf">
+            {t.vendor.setupTitle}
+          </h2>
+          <p className="mt-2 text-sm text-gulf/70">{t.vendor.setupLede}</p>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="setup-code">
+                {t.vendor.stallCode}
+              </label>
+              <select
+                id="setup-code"
+                value={setupCode}
+                onChange={(e) => setSetupCode(e.target.value)}
+                className="input font-mono"
+              >
+                <option value="" disabled>
+                  —
+                </option>
+                {unclaimed.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code} · {lang === "en" ? s.name_en : s.name_ar}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 font-mono text-[11px] text-gulf/50">
+                {t.vendor.stallCodeHint}
+              </p>
+            </div>
+            <div>
+              <label className="label" htmlFor="setup-phone">
+                {t.vendor.phone}
+              </label>
+              <input
+                id="setup-phone"
+                type="tel"
+                dir="ltr"
+                className="input"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="setup-name-en">
+                {t.vendor.shopNameEn}
+              </label>
+              <input
+                id="setup-name-en"
+                type="text"
+                className="input"
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="setup-name-ar">
+                {t.vendor.shopNameAr}
+              </label>
+              <input
+                id="setup-name-ar"
+                type="text"
+                dir="rtl"
+                className="input font-arabic"
+                value={nameAr}
+                onChange={(e) => setNameAr(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="setup-hours-en">
+                {t.vendor.hoursEn}
+              </label>
+              <input
+                id="setup-hours-en"
+                type="text"
+                dir="ltr"
+                className="input font-mono"
+                value={hoursEn}
+                onChange={(e) => setHoursEn(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="setup-hours-ar">
+                {t.vendor.hoursAr}
+              </label>
+              <input
+                id="setup-hours-ar"
+                type="text"
+                dir="rtl"
+                className="input font-mono"
+                value={hoursAr}
+                onChange={(e) => setHoursAr(e.target.value)}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="setup-vip">
+                {t.vendor.vipContacts}
+              </label>
+              <input
+                id="setup-vip"
+                type="text"
+                dir="ltr"
+                className="input font-mono"
+                placeholder="+971 5x xxx xxxx, …"
+                value={vipContacts}
+                onChange={(e) => setVipContacts(e.target.value)}
+              />
+              <p className="mt-1 font-mono text-[11px] text-gulf/50">
+                {t.vendor.vipContactsHint}
+              </p>
+            </div>
+          </div>
+
+          <button type="submit" disabled={busy} className="btn btn-primary mt-6">
+            {busy ? t.vendor.working : t.vendor.saveSetup}
+          </button>
+        </form>
+      ) : (
+        <>
+          {/* ── Daily console ──────────────────────────────────────── */}
+          <section className="mt-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+              <div>
+                <p className="label-mono text-gulf/50">{t.vendor.consoleTitle}</p>
+                <h2 className="mt-1 font-display text-2xl text-gulf">
+                  {lang === "en" ? myStall.name_en : myStall.name_ar}
+                  <span className="ms-3 font-mono text-base text-gulf/60">
+                    {myStall.code}
+                  </span>
+                </h2>
+              </div>
+              {demo && (
+                <span className="label-mono border border-line px-2 py-1 text-gulf/50">
+                  DEMO
+                </span>
+              )}
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {/* Status toggle */}
+              <div className="card p-6">
+                <p className="label-mono text-gulf/50">{t.vendor.statusLabel}</p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void patchStall({
+                      status:
+                        myStall.status === "open"
+                          ? ("closed" as StallStatus)
+                          : ("open" as StallStatus),
+                    })
+                  }
+                  aria-pressed={myStall.status === "open"}
+                  className={`btn mt-4 w-full ${myStall.status === "open" ? "btn-open" : "btn-ghost"}`}
+                >
+                  {myStall.status === "open" ? t.vendor.openNow : t.vendor.closedNow}
+                </button>
+                <p className="mt-3 font-mono text-[11px] text-gulf/50">
+                  {t.vendor.openingHint}
+                </p>
+              </div>
+
+              {/* VIP alert + priority countdown + notifications */}
+              <div className="card p-6">
+                <p className="label-mono text-gulf/50">VIP</p>
+                <button
+                  type="button"
+                  onClick={() => void handleVipAlert()}
+                  aria-pressed={myStall.vip_alert_active}
+                  className={`btn mt-4 w-full ${myStall.vip_alert_active ? "btn-alert" : "btn-ghost"}`}
+                >
+                  {myStall.vip_alert_active ? t.vendor.vipAlertActive : t.vendor.vipAlert}
+                </button>
+                {myStall.vip_alert_active && myStall.vip_alert_at && (
+                  <div className="mt-3">
+                    <AlertCountdown
+                      startedISO={myStall.vip_alert_at}
+                      labels={{
+                        remaining: t.vendor.vipCountdown,
+                        closed: t.vendor.vipCountdownOver,
+                      }}
+                    />
+                  </div>
+                )}
+                <div className="mt-3">
+                  {parsedContacts.length === 0 ? (
+                    <p className="font-mono text-[11px] text-gulf/50">
+                      {t.vendor.notifyEmpty}
+                    </p>
+                  ) : (
+                    <p className="font-mono text-[11px] text-gulf/50">
+                      {t.vendor.notifyTitle} ·{" "}
+                      {t.vendor.notifyLogged.replace(
+                        "{count}",
+                        String(
+                          vipNotifications.length || parsedContacts.length,
+                        ),
+                      )}
+                    </p>
+                  )}
+                  {vipNotifications.length > 0 && (
+                    <ul className="mt-2 flex flex-col gap-1.5">
+                      {vipNotifications.map((n) => (
+                        <li key={n.id} className="flex items-center gap-2">
+                          <span dir="ltr" className="font-mono text-xs text-gulf/70">
+                            {n.contact}
+                          </span>
+                          <a
+                            href={n.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="label-mono ms-auto text-emerald underline-offset-4 hover:underline"
+                          >
+                            {t.vendor.openWa} ↗
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              {/* Payout balance */}
+              <div className="card p-6">
+                <p className="label-mono text-gulf/50">{t.vendor.payoutTitle}</p>
+                <p dir="ltr" className="mt-3 font-mono text-3xl text-gulf">
+                  {payoutBalance.toFixed(2)}{" "}
+                  <span className="text-base text-gulf/50">AED</span>
+                </p>
+                <p className="mt-3 font-mono text-[11px] text-gulf/50">
+                  {t.vendor.payoutHint}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* ── VIP escrow management ───────────────────────────────── */}
+          <section className="mt-10">
+            <p className="label-mono text-gulf/50">{t.vendor.escrowTitle}</p>
+            {activeEscrow.length === 0 ? (
+              <p className="mt-3 text-sm text-gulf/60">{t.vendor.escrowEmpty}</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line border-y border-line">
+                {activeEscrow.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <span dir="ltr" className="font-mono text-xs text-gulf/60">
+                      {r.reference}
+                    </span>
+                    <span className="text-sm font-semibold text-gulf">
+                      {r.buyer_name}
+                      {r.buyer_phone && (
+                        <span dir="ltr" className="ms-2 font-mono text-xs text-gulf/50">
+                          {r.buyer_phone}
+                        </span>
+                      )}
+                    </span>
+                    <span className="label-mono text-gulf/60">
+                      {t.vendor.escrowTotal}:{" "}
+                      <span dir="ltr" className="font-mono">
+                        {r.total_price_aed.toFixed(2)} AED
+                      </span>
+                    </span>
+                    <span className="ms-auto">
+                      <Countdown
+                        deadlineISO={r.pickup_deadline}
+                        labels={{
+                          remaining: t.escrow.remaining,
+                          closed: t.escrow.windowClosed,
+                        }}
+                      />
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void settleEscrow(r.reference, "complete")}
+                      className="btn btn-open btn-sm"
+                    >
+                      {t.vendor.escrowPickup}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void settleEscrow(r.reference, "no_show")}
+                      className="btn btn-alert btn-sm"
+                    >
+                      {t.vendor.escrowNoShow}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* ── Catch drop ─────────────────────────────────────────── */}
+          <section className="mt-10">
+            <p className="label-mono text-gulf/50">M2 · {t.vendor.catchTitle}</p>
+            <h2 className="mt-2 font-display text-3xl text-gulf">
+              {t.vendor.catchTitle}
+            </h2>
+            <p className="mt-2 text-sm text-gulf/70">{t.vendor.catchLede}</p>
+
+            <form onSubmit={handleParse} className="card mt-5 p-6" noValidate>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="label label-inline" htmlFor="voice-lang">
+                  {t.vendor.langLabel}
+                </label>
+                <select
+                  id="voice-lang"
+                  value={voiceLang}
+                  onChange={(e) => setVoiceLang(e.target.value as VoiceLang)}
+                  className="input input-auto"
+                >
+                  {VOICE_LANGS.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  disabled={!speechSupported}
+                  aria-pressed={listening}
+                  className={`btn ${listening ? "btn-alert" : "btn-ghost"} ${!speechSupported ? "opacity-40" : ""}`}
+                  title={speechSupported ? t.vendor.speak : t.vendor.micUnsupported}
+                >
+                  <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-current" />
+                  {listening ? t.vendor.listening : t.vendor.speak}
+                </button>
+                {!speechSupported && (
+                  <span className="font-mono text-[11px] text-gulf/50">
+                    {t.vendor.micUnsupported}
+                  </span>
+                )}
+              </div>
+
+              <label className="label mt-5" htmlFor="vendor-note">
+                {t.vendor.noteLabel}
+              </label>
+              <textarea
+                id="vendor-note"
+                rows={3}
+                className="input"
+                placeholder={t.vendor.notePlaceholder}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button type="submit" disabled={parsing || note.trim().length < 2} className="btn btn-primary">
+                  {parsing ? t.vendor.parsing : t.vendor.parse}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setManualOpen((v) => !v)}
+                >
+                  {t.vendor.manualTitle}
+                </button>
+              </div>
+
+              {aiNotice && (
+                <p role="alert" className="mt-4 border border-line bg-limestone px-3 py-2 text-sm text-gulf/80">
+                  {aiNotice}
+                </p>
+              )}
+            </form>
+
+            {/* Parsed preview */}
+            {preview && (
+              <div className="card mt-4 border-gulf p-6">
+                <p className="label-mono flex items-center gap-2 text-emerald">
+                  <span className="inline-block h-2 w-2 bg-emerald" aria-hidden />
+                  {t.vendor.previewTitle}
+                </p>
+                <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <dt className="label">{t.vendor.fEn}</dt>
+                    <dd className="font-semibold text-gulf">{preview.fish_en}</dd>
+                  </div>
+                  <div>
+                    <dt className="label">{t.vendor.fAr}</dt>
+                    <dd dir="rtl" className="font-arabic font-semibold text-gulf">
+                      {preview.fish_ar}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="label">{t.vendor.qty}</dt>
+                    <dd className="font-mono text-gulf" dir="ltr">
+                      {preview.qty_kg.toFixed(1)} kg
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="label">{t.vendor.price}</dt>
+                    <dd className="font-mono text-gulf" dir="ltr">
+                      {preview.price_aed.toFixed(2)} AED
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="label">{t.vendor.notesEn} / {t.vendor.notesAr}</dt>
+                    <dd className="text-sm text-gulf/75">
+                      {preview.notes_en || "—"}
+                      <span dir="rtl" className="ms-2 font-arabic">
+                        {preview.notes_ar}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+                <label className="mt-4 flex items-center gap-2 text-sm text-gulf">
+                  <input
+                    type="checkbox"
+                    checked={previewVip}
+                    onChange={(e) => setPreviewVip(e.target.checked)}
+                    className="h-4 w-4 accent-[#C85A32]"
+                  />
+                  {t.vendor.vipFlag}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void handlePublish()}
+                  disabled={busy}
+                  className="btn btn-primary mt-4"
+                >
+                  {published ? t.vendor.published : t.vendor.publish}
+                </button>
+              </div>
+            )}
+
+            {/* Manual fallback */}
+            {manualOpen && (
+              <form onSubmit={handleManualPublish} className="card mt-4 p-6" noValidate>
+                <p className="label-mono text-gulf/50">{t.vendor.manualTitle}</p>
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="label" htmlFor="m-en">{t.vendor.fEn}</label>
+                    <input id="m-en" className="input" value={mEn} onChange={(e) => { const v = e.target.value; setMEn(v); const ar = autoArabicFish(v); if (ar) setMAr(ar); }} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="m-ar">{t.vendor.fAr}</label>
+                    <input id="m-ar" dir="rtl" className="input font-arabic" value={mAr} onChange={(e) => setMAr(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="m-qty">{t.vendor.qty}</label>
+                    <input id="m-qty" type="number" min="0" step="0.5" dir="ltr" className="input font-mono" value={mQty} onChange={(e) => setMQty(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="m-price">{t.vendor.price}</label>
+                    <input id="m-price" type="number" min="0" step="0.25" dir="ltr" className="input font-mono" value={mPrice} onChange={(e) => setMPrice(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="m-notes-en">{t.vendor.notesEn}</label>
+                    <input id="m-notes-en" className="input" value={mNotesEn} onChange={(e) => setMNotesEn(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="m-notes-ar">{t.vendor.notesAr}</label>
+                    <input id="m-notes-ar" dir="rtl" className="input font-arabic" value={mNotesAr} onChange={(e) => setMNotesAr(e.target.value)} />
+                  </div>
+                </div>
+                <label className="mt-4 flex items-center gap-2 text-sm text-gulf">
+                  <input type="checkbox" checked={mVip} onChange={(e) => setMVip(e.target.checked)} className="h-4 w-4 accent-[#C85A32]" />
+                  {t.vendor.vipFlag}
+                </label>
+                <button type="submit" disabled={busy} className="btn btn-primary mt-4">
+                  {published ? t.vendor.published : t.vendor.publish}
+                </button>
+              </form>
+            )}
+          </section>
+
+          {/* ── Today's log ────────────────────────────────────────── */}
+          <section className="mt-10">
+            <p className="label-mono text-gulf/50">{t.vendor.todayTitle}</p>
+            {logRows.length === 0 ? (
+              <p className="mt-3 text-sm text-gulf/60">{t.vendor.todayEmpty}</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line border-y border-line">
+                {logRows.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                    <span className="text-sm font-semibold text-gulf">
+                      {lang === "en" ? c.species_en : c.species_ar}
+                    </span>
+                    {c.is_vip && (
+                      <span className="label-mono bg-terracotta px-1.5 py-0.5 text-[10px] text-white">
+                        VIP
+                      </span>
+                    )}
+                    <span className="label-mono text-gulf/60" dir="ltr">
+                      {c.quantity_kg.toFixed(1)} kg · {c.grade}
+                    </span>
+                    <span className="font-mono text-sm text-gulf" dir="ltr">
+                      {c.price_per_kg_aed.toFixed(2)} {t.board.perKg}
+                    </span>
+                    <span
+                      className={`label-mono ms-auto flex items-center gap-1.5 ${c.status === "sold" ? "text-gulf/40" : "text-emerald"}`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`inline-block h-2 w-2 ${c.status === "sold" ? "border border-line" : "bg-emerald"}`}
+                      />
+                      {c.status === "sold" ? t.market.legend.closed : t.market.legend.open}
+                    </span>
+                    {c.status !== "sold" && (
+                      <button type="button" onClick={() => void markSold(c.id)} className="btn btn-ghost btn-sm">
+                        {t.vendor.markSold}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => void removeCatch(c.id)} className="text-xs text-terracotta underline-offset-4 hover:underline">
+                      {t.vendor.remove}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* ── Menu board ─────────────────────────────────────────── */}
+          <section className="mt-12">
+            <p className="label-mono text-gulf/50">{t.vendor.boardTitle}</p>
+            <h2 className="mt-2 font-display text-3xl text-gulf">
+              {t.vendor.boardTitle}
+            </h2>
+            <p className="mt-2 text-sm text-gulf/70">{t.vendor.boardLede}</p>
+            <div className="print-board mt-5">
+              <MenuBoard stall={myStall} catches={logRows} />
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+              <Link
+                href={`/stall/${encodeURIComponent(myStall.code)}`}
+                className="label-mono text-gulf underline-offset-4 hover:text-terracotta hover:underline"
+              >
+                {t.market.drawer.stallPage} →
+              </Link>
+              <BoardActions stall={myStall} catches={logRows} />
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
