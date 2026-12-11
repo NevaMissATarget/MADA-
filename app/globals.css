@@ -609,3 +609,80 @@ html[dir="rtl"] {
   color: var(--color-terracotta);
   padding-block-start: 0.2rem;
 }
+
+
+/* ── MADA dark theme ─────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-limestone: #101d22;
+  --color-paper: #182a30;
+  --color-line: #344a52;
+  --color-gulf: #e7efeb;
+  --color-terracotta: #e07850;
+  --color-emerald: #45b88a;
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--color-limestone);
+  color: var(--color-gulf);
+}
+
+html[data-theme="dark"] .blueprint {
+  background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    );
+}
+
+/* Keep native controls, browser widgets and form fields in the active theme. */
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] ::selection {
+  background-color: var(--color-terracotta);
+  color: #101d22;
+}
+
+body,
+header,
+footer,
+.card,
+.drawer-panel,
+.recipe-column,
+.escrow-card,
+.input,
+.btn,
+.chip {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  header,
+  footer,
+  .card,
+  .drawer-panel,
+  .recipe-column,
+  .escrow-card,
+  .input,
+  .btn,
+  .chip {
+    transition: none;
+  }
+}

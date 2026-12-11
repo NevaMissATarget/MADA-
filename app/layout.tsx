@@ -37,7 +37,7 @@ export const metadata: Metadata = {
  * Applies the saved language before first paint so switching to Arabic
  * never flashes an LTR layout. Kept tiny and dependency-free.
  */
-const preHydrationLanguage = `try{var l=localStorage.getItem("mada.lang");if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";}}catch(e){}`;
+const preHydrationLanguage = `try{var l=localStorage.getItem("mada.lang");if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";}var t=localStorage.getItem("mada.theme");if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}}catch(e){}`;
 
 export default function RootLayout({
   children,
