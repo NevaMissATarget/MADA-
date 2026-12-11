@@ -85,6 +85,21 @@ export function Navbar() {
     };
   }, [refreshSession]);
 
+  async function handleAdminViewToggle() {
+    if (activeUser?.role !== "super_admin") return;
+    const nextMode = activeUser.viewMode === "vendor" ? "guest" : "vendor";
+    const response = await fetch("/api/auth/admin-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: nextMode }),
+    });
+    if (!response.ok) return;
+    await refreshSession();
+    setMenuOpen(false);
+    router.push(nextMode === "vendor" ? "/vendor" : "/");
+    router.refresh();
+  }
+
   async function handleSignOut() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     if (isSupabaseConfigured) {
@@ -144,6 +159,15 @@ export function Navbar() {
 
           {activeUser ? (
             <div className="hidden items-center gap-2 sm:flex">
+              {activeUser.role === "super_admin" && (
+                <button
+                  type="button"
+                  onClick={() => void handleAdminViewToggle()}
+                  className="btn btn-ghost btn-sm whitespace-nowrap"
+                >
+                  {activeUser.viewMode === "vendor" ? "Guest view" : "Vendor view"}
+                </button>
+              )}
               <span className="max-w-[10rem] truncate text-sm font-medium text-gulf">
                 {activeUser.fullName}
               </span>
@@ -213,6 +237,15 @@ export function Navbar() {
                   <span className="max-w-[10rem] truncate text-sm text-gulf/80">
                     {activeUser.fullName}
                   </span>
+                  {activeUser.role === "super_admin" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleAdminViewToggle()}
+                      className="btn btn-ghost text-xs"
+                    >
+                      {activeUser.viewMode === "vendor" ? "Guest view" : "Vendor view"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleSignOut}
