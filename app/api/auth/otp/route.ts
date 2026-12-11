@@ -25,7 +25,7 @@ const SendOtpSchema = z.object({
 const VerifyOtpSchema = z.object({
   action: z.literal("verify"),
   email: z.string().trim().email(),
-  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit OTP code"),
+  code: z.string().trim().regex(/^\d{6,8}$/, "Enter the verification code from your email"),
 });
 
 const BodySchema = z.discriminatedUnion("action", [
