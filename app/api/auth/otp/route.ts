@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         mode: "supabase",
-        message: "Verification email sent. Enter the 6-digit code or click the sign-in link in your email.",
+        message: "Verification email sent. Enter the code or click the sign-in link in your email.",
       });
     }
 
@@ -140,7 +140,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: "invalid_otp",
-          message: error?.message ?? "Invalid or expired 6-digit code.",
+          message: error?.message ?? "Invalid or expired verification code.",
         },
         { status: 401 },
       );
@@ -164,7 +164,7 @@ export async function POST(request: Request) {
   const challenge = readOtpToken(cookieStore.get(OTP_COOKIE)?.value);
   if (!challenge || challenge.email !== email || challenge.code !== body.code) {
     return NextResponse.json(
-      { error: "invalid_otp", message: "Invalid or expired 6-digit OTP code." },
+      { error: "invalid_otp", message: "Invalid or expired verification code." },
       { status: 401 },
     );
   }
