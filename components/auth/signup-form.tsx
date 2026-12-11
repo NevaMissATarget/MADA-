@@ -43,7 +43,7 @@ export function SignupForm() {
     try {
       if (isSupabaseConfigured) {
         const supabase = createClient();
-        const { error: authError } = await supabase.auth.signUp({
+        const { data: signUpData, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
@@ -56,9 +56,14 @@ export function SignupForm() {
           setError(authError.message || t.auth.errGeneric);
           return;
         }
-        // Supabase signUp already sends the configured confirmation email.
-        // Do not send a second OTP request: that creates duplicate emails and
-        // can invalidate the first confirmation token.
+        // When email confirmation is enabled, Supabase sends the confirmation
+        // email as part of signUp. Never send a second OTP request.
+        if (signUpData.session) {
+          window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+          router.push(role === "vendor" ? "/vendor" : "/");
+          router.refresh();
+          return;
+        }
         setMagicLinkSent(true);
         setOtpStep(true);
         return;
