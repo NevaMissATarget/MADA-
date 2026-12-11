@@ -109,10 +109,16 @@ export function RecipeStudio({
         setNotice("recipe request failed");
         return;
       }
-      const json = (await res.json()) as { set: RecipeSet; source: "ai" | "fallback" };
+      const json = (await res.json()) as { set?: RecipeSet; source?: "ai" | "fallback"; message?: string };
+      if (!json.set || !json.source) {
+        setNotice(json.message ?? (lang === "en" ? "No recipes were returned. Please try another search." : "لم يتم العثور على وصفات. حاول البحث مرة أخرى."));
+        return;
+      }
       setSet(json.set);
       setSource(json.source);
       setQuery(searchQuery);
+    } catch {
+      setNotice(lang === "en" ? "Could not reach the recipe service. Please try again." : "تعذر الاتصال بخدمة الوصفات. حاول مرة أخرى.");
     } finally {
       setSearching(false);
     }
