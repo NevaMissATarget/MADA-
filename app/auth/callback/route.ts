@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { tryAdminClient } from "@/lib/supabase/admin";
 
 /**
  * OAuth / email-confirmation / magic-link return point.
@@ -41,28 +40,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (user) {
-    const admin = tryAdminClient();
-    const db = admin ?? supabase;
-    const fullName =
-      (user.user_metadata?.full_name as string | undefined) ??
-      (user.user_metadata?.name as string | undefined) ??
-      user.email?.split("@")[0] ??
-      "Member";
-    const role =
-      user.user_metadata?.role === "vendor" ? "vendor" : "buyer";
-
-    await db
-      .from("profiles")
-      .upsert(
-        {
-          id: user.id,
-          full_name: fullName,
-          role,
-        },
-        { onConflict: "id", ignoreDuplicates: true },
-      )
-      .then(() => {});
-
+    // The database trigger creates the profile during Auth user creation.
+    // Never upsert role data from user_metadata here: client-editable metadata
+    // must not become an authorization source.
     return NextResponse.redirect(`${baseOrigin}${next}`);
   }
 
