@@ -10,10 +10,12 @@ export interface ActiveUser {
   fullName: string;
   role: SessionRole;
   authMethod: "supabase" | "otp" | "admin";
+  viewMode?: "guest" | "vendor";
 }
 
 export const SESSION_COOKIE = "mada_session";
 export const OTP_COOKIE = "mada_otp_challenge";
+export const ADMIN_VIEW_COOKIE = "mada_admin_view";
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
 
 function secretKey(): string {
@@ -108,7 +110,13 @@ export async function getActiveUser(): Promise<ActiveUser | null> {
   const cookieStore = await cookies();
   const localToken = cookieStore.get(SESSION_COOKIE)?.value;
   const localUser = readSessionToken(localToken);
-  if (localUser) return localUser;
+  if (localUser) {
+    if (localUser.role === "super_admin") {
+      const requestedMode = cookieStore.get(ADMIN_VIEW_COOKIE)?.value;
+      return { ...localUser, viewMode: requestedMode === "vendor" ? "vendor" : "guest" };
+    }
+    return localUser;
+  }
 
   const configured = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
