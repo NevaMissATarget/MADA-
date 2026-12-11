@@ -65,7 +65,7 @@ export function LoginForm() {
       if (!isSupabaseConfigured) {
         setError(
           lang === "en"
-            ? "Use Email 6-Digit OTP below while Supabase is not connected."
+            ? "Use the email code below while Supabase is not connected."
             : "استخدم رمز التحقق عبر البريد أدناه قبل ربط Supabase.",
         );
         return;
@@ -279,7 +279,7 @@ export function LoginForm() {
               : "bg-paper text-gulf/70 hover:text-gulf"
           }`}
         >
-          {lang === "en" ? "Email 6-Digit OTP" : "رمز تحقق البريد (OTP)"}
+          {lang === "en" ? "Email Code" : "رمز البريد الإلكتروني"}
         </button>
       </div>
 
@@ -442,7 +442,7 @@ export function LoginForm() {
               {working
                 ? t.auth.working
                 : lang === "en"
-                  ? "Send 6-Digit OTP / Sign-In Link"
+                  ? "Send Email Code / Sign-In Link"
                   : "إرسال رمز التحقق / رابط الدخول"}
             </button>
           </div>
@@ -452,8 +452,8 @@ export function LoginForm() {
           <div className="flex flex-col gap-4">
             <p className="rounded-[2px] border border-line bg-limestone/60 px-3 py-2 text-xs text-gulf/80">
               {lang === "en"
-                ? "Check your inbox: enter the 6-digit code below, or click the sign-in button in the email."
-                : "تحقق من بريدك: أدخل الرمز المكون من 6 أرقام أدناه، أو اضغط على زر الدخول في الرسالة."}
+                ? "Check your inbox: enter the code from the email below, or click the sign-in button in the email."
+                : "تحقق من بريدك: أدخل الرمز الموجود في الرسالة أدناه، أو اضغط على زر الدخول في الرسالة."}
             </p>
             {previewOtp && (
               <p className="rounded-[2px] border border-emerald bg-emerald/10 px-3 py-2 font-mono text-xs text-gulf">
@@ -464,15 +464,15 @@ export function LoginForm() {
             )}
             <div>
               <label className="label" htmlFor="otp-code">
-                {lang === "en" ? "Enter 6-Digit Code" : "أدخل الرمز المكون من 6 أرقام"}
+                {lang === "en" ? "Enter Email Code" : "أدخل رمز البريد الإلكتروني"}
               </label>
               <input
                 id="otp-code"
                 type="text"
                 inputMode="numeric"
-                maxLength={6}
+                maxLength={8}
                 dir="ltr"
-                placeholder="123456"
+                placeholder="12345678"
                 className="input font-mono tracking-widest"
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
