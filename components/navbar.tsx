@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { LanguageToggle } from "@/components/language-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { GstClock } from "@/components/clock";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { ActiveUser } from "@/lib/auth-session";
@@ -156,6 +157,7 @@ export function Navbar() {
           </span>
 
           <LanguageToggle />
+          <ThemeToggle />
 
           {activeUser ? (
             <div className="hidden items-center gap-2 sm:flex">
