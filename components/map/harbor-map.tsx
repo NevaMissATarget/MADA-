@@ -539,7 +539,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               <div className="relative flex-1 p-3">
                 <svg
                   viewBox="0 0 760 510"
-                  className="h-full w-full rounded-[2px] border border-line bg-[#EFE9DC]"
+                  className="h-full w-full rounded-[2px] border border-line bg-paper"
                   role="img"
                   aria-label="Al Mirfa Port Dock Plan"
                 >
