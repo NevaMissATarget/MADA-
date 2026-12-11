@@ -1,28 +1,19 @@
 import { NextResponse } from "next/server";
-import { OpenAI } from "openai";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
 import {
   CATCH_SYSTEM_PROMPT,
   ParsedCatchSchema,
   extractJson,
 } from "@/lib/catch-parser";
+import { callAiChat, hasAnyAiKey } from "@/lib/ai-provider";
 
 /**
  * Catch parser — turns a vendor's voice/text note (Arabic `ar-AE`, Urdu
- * `ur-PK`, Malayalam `ml-IN` or English) into clean structured JSON via the
- * Z.ai GLM endpoint (OpenAI-compatible), validated with zod.
- *
- * The route never persists anything itself: the client publishes the
- * validated payload into `catches` through Supabase with RLS enforced.
- * `ZAI_API_KEY` is read server-side only — it never reaches the browser.
+ * `ur-PK`, Malayalam `ml-IN` or English) into clean structured JSON via
+ * GEMINI_API_KEY, GROQ_API_KEY, or ZAI_API_KEY, validated with zod.
  */
 
 export const runtime = "nodejs";
-
-const BASE_URL = "https://api.z.ai/api/paas/v4/";
-const MODEL = "glm-4.7-flash";
-const TEMPERATURE = 0.3;
 
 const BodySchema = z.object({
   note: z.string().trim().min(2, "note too short").max(600, "note too long"),
@@ -36,13 +27,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   }
 
-  const apiKey = process.env.ZAI_API_KEY;
-  if (!apiKey) {
+  if (!hasAnyAiKey()) {
     return NextResponse.json(
       {
         error: "missing_key",
         message:
-          "ZAI_API_KEY is not set on the server. Add it to .env.local (never NEXT_PUBLIC_) and restart.",
+          "No AI API key configured on the server. Add GEMINI_API_KEY, GROQ_API_KEY, or ZAI_API_KEY in Vercel Environment Variables.",
       },
       { status: 503 },
     );
@@ -60,22 +50,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "bad_request", message }, { status: 400 });
   }
 
-  const openai = new OpenAI({ apiKey, baseURL: BASE_URL });
-
   let content: string;
   try {
-    const completion = await openai.chat.completions.create({
-      model: MODEL,
-      temperature: TEMPERATURE,
-      messages: [
-        { role: "system", content: CATCH_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Vendor note (language: ${body.lang}):\n"""\n${body.note}\n"""`,
-        },
-      ],
+    const result = await callAiChat({
+      system: CATCH_SYSTEM_PROMPT,
+      temperature: 0.3,
+      user: `Vendor note (language: ${body.lang}):\n"""\n${body.note}\n"""`,
     });
-    content = completion.choices[0]?.message?.content ?? "";
+    content = result.content;
   } catch (error) {
     const message = error instanceof Error ? error.message : "upstream error";
     return NextResponse.json(

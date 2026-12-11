@@ -133,12 +133,17 @@ export function RecipeStudio({
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-gulf/75">
           {t.recipes.lede}
         </p>
+        <p className="mt-3 max-w-2xl border-s-2 border-terracotta ps-3 text-sm text-gulf/70">
+          {lang === "en"
+            ? "Why this is here: not sure how to cook an unfamiliar Gulf catch from today's market? Pick any fish or type a dish below for step-by-step Emirati, Indian, and Continental recipes."
+            : "لماذا هذا القسم؟ إذا وجدت نوع سمك جديد في السوق ولا تعرف طريقة تحضيره، اختر السمك أو ابحث عن وصفة لتحصل على خطوات الطهي الإماراتية والهندية والعالمية."}
+        </p>
       </header>
 
       {/* Species chips — what the stalls are actually holding */}
       <div className="flex flex-wrap items-center gap-2 border-y border-line bg-paper px-4 py-3">
         <span className="label-mono text-gulf/50">{t.recipes.speciesLabel}</span>
-        {SPECIES.map((species) => {
+        {SPECIES.slice(0, 12).map((species) => {
           const active = speciesKeyOf(query || set.fish_en) === species.key;
           return (
             <button

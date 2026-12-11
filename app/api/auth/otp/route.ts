@@ -33,6 +33,19 @@ const BodySchema = z.discriminatedUnion("action", [
   VerifyOtpSchema,
 ]);
 
+function resolveOrigin(request: Request): string {
+  const originHeader = request.headers.get("origin");
+  if (originHeader && originHeader.startsWith("http")) return originHeader;
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  if (forwardedHost) return `https://${forwardedHost}`;
+  const host = request.headers.get("host");
+  if (host) {
+    const proto = host.includes("localhost") ? "http" : "https";
+    return `${proto}://${host}`;
+  }
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://mada-lovat.vercel.app";
+}
+
 export async function POST(request: Request) {
   let body: z.infer<typeof BodySchema>;
   try {
@@ -56,10 +69,12 @@ export async function POST(request: Request) {
 
     if (supabaseConfigured) {
       const supabase = await createClient();
+      const siteOrigin = resolveOrigin(request);
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
           shouldCreateUser: true,
+          emailRedirectTo: `${siteOrigin}/auth/callback?next=/`,
           data: { full_name: fullName, role: body.role },
         },
       });
@@ -72,7 +87,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         mode: "supabase",
-        message: "6-digit verification code sent to your email.",
+        message: "Verification email sent. Enter the 6-digit code or click the sign-in link in your email.",
       });
     }
 

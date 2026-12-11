@@ -8,9 +8,9 @@ import { MenuBoard } from "@/components/board/menu-board";
 import { BoardActions } from "@/components/board/board-actions";
 import { AlertCountdown, Countdown } from "@/components/countdown";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { normalizeCatch, normalizeStall } from "@/lib/market-shared";
+import { SPECIES, normalizeCatch, normalizeStall } from "@/lib/market-shared";
 import { escrowPenalty, escrowTotal, round2 } from "@/lib/escrow";
-import type { Catch, Stall, StallStatus, VipLotReservation } from "@/types/database";
+import type { Catch, Stall, StallService, StallStatus, VipLotReservation } from "@/types/database";
 
 export interface VendorSession {
   id: string;
@@ -78,15 +78,27 @@ const AUTO_AR_FISH: Array<[RegExp, string]> = [
   [/kingfish|kanaad|kanad/i, "كنعد"],
   [/shaari|shari|sheri|emperor/i, "شعري"],
   [/safi|rabbitfish/i, "صافي"],
-  [/prawn|shrimp|robyan/i, "روبيان الخليج"],
+  [/prawn|shrimp|robyan/i, "روبيان"],
   [/subaiti|sobaity|seabream|bream/i, "سبيطي"],
-  [/crab|qabqoub/i, "قبقوب أزرق"],
-  [/squid|calamari|khathaq/i, "خثاق طازج"],
-  [/sultan|ibrahim|mullet/i, "سلطان إبراهيم"],
+  [/sultan|ibrahim/i, "سلطان إبراهيم"],
   [/zubaidi|pomfret/i, "زبيدي"],
   [/jesh|trevally/i, "جش"],
-  [/nagroor|grunter/i, "نقرور"],
+  [/kofer|jobfish/i, "كوفر"],
   [/faskar/i, "فسكر"],
+  [/farsh|sweetlips/i, "فرش"],
+  [/nagroor|grunter/i, "نقرور"],
+  [/snapper|hamra/i, "حمراء"],
+  [/sea\s*bass|seabass|qaroos/i, "قاروص"],
+  [/barracuda|jidd/i, "جد / باراكودا"],
+  [/tuna|qubab/i, "قباب / تونة"],
+  [/mullet|biah/i, "بياح"],
+  [/sardine|oomah/i, "عومة / سردين"],
+  [/crab|qabqoub/i, "قبقوب"],
+  [/lobster/i, "أم الروبيان"],
+  [/squid|calamari|khathaq/i, "خثاق"],
+  [/cuttlefish|habbar/i, "حبار"],
+  [/octopus/i, "أخطبوط"],
+  [/clam|mussel|oyster/i, "محار"],
 ];
 function autoArabicFish(en: string): string {
   for (const [re, ar] of AUTO_AR_FISH) {
@@ -139,8 +151,21 @@ export function VendorConsole({
   const [previewVip, setPreviewVip] = useState(false);
   const [published, setPublished] = useState(false);
 
+  // ── Contact phone & paid services state ──
+  const [stallPhone, setStallPhone] = useState(myStall?.phone ?? "");
+  const [phoneSaved, setPhoneSaved] = useState(false);
+  const [svcNameEn, setSvcNameEn] = useState("");
+  const [svcNameAr, setSvcNameAr] = useState("");
+  const [svcPrice, setSvcPrice] = useState("5");
+  const [svcUnit, setSvcUnit] = useState<"per_kg" | "flat">("per_kg");
+
+  useEffect(() => {
+    setStallPhone(myStall?.phone ?? "");
+  }, [myStall?.id, myStall?.phone]);
+
   // ── Manual fallback form ──
   const [manualOpen, setManualOpen] = useState(true);
+  const [selectedSpeciesPreset, setSelectedSpeciesPreset] = useState("custom");
   const [mEn, setMEn] = useState("");
   const [mAr, setMAr] = useState("");
   const [mQty, setMQty] = useState("");
@@ -953,6 +978,161 @@ export function VendorConsole({
                 </p>
               </div>
             </div>
+
+            {/* Advance-order mobile number & Paid Preparation Services */}
+            <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="card p-5">
+                <p className="label-mono text-gulf/60">
+                  {lang === "en" ? "ADVANCE ORDER MOBILE / WHATSAPP" : "رقم الجوال / واتساب للطلب المسبق"}
+                </p>
+                <p className="mt-1 text-xs text-gulf/65">
+                  {lang === "en"
+                    ? "Visitors can call or WhatsApp this number to reserve fish in advance."
+                    : "يمكن للزوار الاتصال أو المراسلة عبر واتساب لحجز الأسماك مسبقاً."}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input
+                    type="tel"
+                    dir="ltr"
+                    placeholder="+971 50 123 4567"
+                    className="input flex-1 font-mono text-sm"
+                    value={stallPhone}
+                    onChange={(e) => {
+                      setStallPhone(e.target.value);
+                      setPhoneSaved(false);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      await patchStall({ phone: stallPhone.trim() || null });
+                      setPhoneSaved(true);
+                    }}
+                    className="btn btn-primary btn-sm"
+                  >
+                    {phoneSaved
+                      ? lang === "en" ? "Saved ✓" : "تم الحفظ ✓"
+                      : lang === "en" ? "Save Number" : "حفظ الرقم"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="card p-5">
+                <p className="label-mono text-gulf/60">
+                  {lang === "en" ? "PAID SERVICES & EXTRA CHARGES" : "الخدمات الإضافية والرسوم"}
+                </p>
+                <p className="mt-1 text-xs text-gulf/65">
+                  {lang === "en"
+                    ? "Add cleaning, filleting, or ice-packing charges buyers can select."
+                    : "أضف رسوم التنظيف أو التقطيع أو التغليف ليختارها المشتري."}
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {[
+                    { en: "Freshly Cleaned & Gutted", ar: "تنظيف وتجهيز طازج", price: 5, unit: "per_kg" as const },
+                    { en: "Filleting / Steaks", ar: "تقطيع شرائح (فيليه)", price: 8, unit: "per_kg" as const },
+                    { en: "Ice Box Packing", ar: "تغليف صندوق ثلج", price: 10, unit: "flat" as const },
+                  ].map((preset) => (
+                    <button
+                      key={preset.en}
+                      type="button"
+                      onClick={() => {
+                        setSvcNameEn(preset.en);
+                        setSvcNameAr(preset.ar);
+                        setSvcPrice(String(preset.price));
+                        setSvcUnit(preset.unit);
+                      }}
+                      className="chip text-[11px]"
+                    >
+                      + {lang === "en" ? preset.en : preset.ar}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    placeholder={lang === "en" ? "Service name (EN)" : "اسم الخدمة (إنجليزي)"}
+                    className="input text-xs"
+                    value={svcNameEn}
+                    onChange={(e) => setSvcNameEn(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    dir="rtl"
+                    placeholder={lang === "en" ? "Arabic name (optional)" : "الاسم بالعربية"}
+                    className="input font-arabic text-xs"
+                    value={svcNameAr}
+                    onChange={(e) => setSvcNameAr(e.target.value)}
+                  />
+                  <div className="flex gap-2 sm:col-span-2">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      dir="ltr"
+                      placeholder="AED"
+                      className="input w-24 font-mono text-xs"
+                      value={svcPrice}
+                      onChange={(e) => setSvcPrice(e.target.value)}
+                    />
+                    <select
+                      value={svcUnit}
+                      onChange={(e) => setSvcUnit(e.target.value as "per_kg" | "flat")}
+                      className="input flex-1 text-xs"
+                    >
+                      <option value="per_kg">{lang === "en" ? "AED per kg" : "درهم / كجم"}</option>
+                      <option value="flat">{lang === "en" ? "Flat AED fee" : "رسوم ثابتة (درهم)"}</option>
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy || !svcNameEn.trim()}
+                      onClick={async () => {
+                        const nextSvc: StallService = {
+                          id: `svc-${Date.now()}`,
+                          name_en: svcNameEn.trim(),
+                          name_ar: svcNameAr.trim() || svcNameEn.trim(),
+                          price_aed: Math.max(0, Number(svcPrice) || 0),
+                          unit: svcUnit,
+                        };
+                        const nextList = [...(myStall.services ?? []), nextSvc];
+                        await patchStall({ services: nextList });
+                        setSvcNameEn("");
+                        setSvcNameAr("");
+                      }}
+                      className="btn btn-primary btn-sm whitespace-nowrap"
+                    >
+                      {lang === "en" ? "Add Service" : "إضافة"}
+                    </button>
+                  </div>
+                </div>
+                {(myStall.services ?? []).length > 0 && (
+                  <ul className="mt-3 divide-y divide-line border-t border-line">
+                    {(myStall.services ?? []).map((svc) => (
+                      <li key={svc.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                        <span className="text-gulf">
+                          {lang === "en" ? svc.name_en : svc.name_ar || svc.name_en}
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <span dir="ltr" className="font-mono text-terracotta">
+                            +{svc.price_aed.toFixed(2)} AED{svc.unit === "per_kg" ? "/kg" : ""}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const nextList = (myStall.services ?? []).filter((x) => x.id !== svc.id);
+                              await patchStall({ services: nextList });
+                            }}
+                            className="text-terracotta hover:underline"
+                          >
+                            {t.vendor.remove}
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
           </section>
 
           {/* ── VIP escrow management ───────────────────────────────── */}
@@ -1149,6 +1329,36 @@ export function VendorConsole({
             {manualOpen && (
               <form onSubmit={handleManualPublish} className="card mt-4 p-6" noValidate>
                 <p className="label-mono text-gulf/50">{t.vendor.manualTitle}</p>
+                <div className="mt-4">
+                  <label className="label" htmlFor="species-preset">
+                    {lang === "en" ? "Quick-Pick Seafood (or choose Custom below)" : "اختر نوع السمك (أو اكتب نوعاً مخصصاً أدناه)"}
+                  </label>
+                  <select
+                    id="species-preset"
+                    className="input text-sm"
+                    value={selectedSpeciesPreset}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedSpeciesPreset(val);
+                      if (val !== "custom") {
+                        const found = SPECIES.find((sp) => sp.key === val);
+                        if (found) {
+                          setMEn(found.en);
+                          setMAr(found.ar);
+                        }
+                      }
+                    }}
+                  >
+                    <option value="custom">
+                      {lang === "en" ? "Custom / Other Species (e.g. Octopus, Oyster — type below)" : "نوع مخصص / آخر (مثل أخطبوط، محار — اكتب أدناه)"}
+                    </option>
+                    {SPECIES.map((sp) => (
+                      <option key={sp.key} value={sp.key}>
+                        {sp.en} — {sp.ar}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="label" htmlFor="m-en">{t.vendor.fEn}</label>

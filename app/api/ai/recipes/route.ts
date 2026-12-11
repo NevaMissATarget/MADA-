@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { OpenAI } from "openai";
 import { createClient } from "@/lib/supabase/server";
 import {
   RECIPES_SYSTEM_PROMPT,
@@ -9,26 +8,19 @@ import {
 import { fallbackRecipeSet } from "@/lib/recipes-fallback";
 import { speciesKeyOf } from "@/lib/market-shared";
 import { extractJson } from "@/lib/catch-parser";
+import { callAiChat, hasAnyAiKey } from "@/lib/ai-provider";
 
 /**
  * AI Multi-Cuisine Recipe Studio — turns a fish species (or a free-text /
  * voice-transcribed query) into three side-by-side cultural recipe columns:
  * Emirates Style, Indian Style, Continental Style.
  *
- * Z.ai GLM endpoint (OpenAI-compatible), model glm-4.7-flash, temperature
- * 0.4, zod-validated output. Clean fallback: without ZAI_API_KEY — or on any
- * upstream/validation failure — the curated bilingual recipe sets from
- * lib/recipes-fallback are served instead, so the studio always renders.
+ * Uses GEMINI_API_KEY, GROQ_API_KEY, or ZAI_API_KEY (in that order), with
+ * curated bilingual fallback recipes when no key is configured or upstream fails.
  */
 
 export const runtime = "nodejs";
 
-const BASE_URL = "https://api.z.ai/api/paas/v4/";
-const MODEL = "glm-4.7-flash";
-const TEMPERATURE = 0.4;
-
-// Recipes are public content; sessions are still refreshed so signed-in
-// buyers get their locale, but no auth gate is applied.
 export async function POST(request: Request) {
   if (
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -66,8 +58,7 @@ export async function POST(request: Request) {
       }
     : fallback;
 
-  const apiKey = process.env.ZAI_API_KEY;
-  if (!apiKey) {
+  if (!hasAnyAiKey()) {
     return NextResponse.json({
       set: fallbackSet,
       source: "fallback",
@@ -75,24 +66,18 @@ export async function POST(request: Request) {
     });
   }
 
-  const openai = new OpenAI({ apiKey, baseURL: BASE_URL });
-
   let content: string;
+  let provider: string;
   try {
-    const completion = await openai.chat.completions.create({
-      model: MODEL,
-      temperature: TEMPERATURE,
-      messages: [
-        { role: "system", content: RECIPES_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: query
-            ? `Search query from a buyer (may be voice-transcribed): "${query}". Fish at Al Mirfa stalls: Hamour, Kingfish (Kanaad), Shaari, Safi, Prawns.`
-            : `Fish species: "${species}".`,
-        },
-      ],
+    const result = await callAiChat({
+      system: RECIPES_SYSTEM_PROMPT,
+      temperature: 0.4,
+      user: query
+        ? `Search query from a buyer (may be voice-transcribed): "${query}". Fish at Al Mirfa stalls include Hamour, Kingfish (Kanaad), Shaari, Safi, Sultan Ibrahim, Zubaidi, Prawns, Crab, Squid, Octopus.`
+        : `Fish or seafood species: "${species}".`,
     });
-    content = completion.choices[0]?.message?.content ?? "";
+    content = result.content;
+    provider = result.provider;
   } catch (error) {
     const message = error instanceof Error ? error.message : "upstream error";
     return NextResponse.json({
@@ -105,7 +90,7 @@ export async function POST(request: Request) {
 
   try {
     const set = RecipeSetSchema.parse(extractJson(content));
-    return NextResponse.json({ set, source: "ai" });
+    return NextResponse.json({ set, source: "ai", provider });
   } catch (error) {
     const message = error instanceof Error ? error.message : "validation failed";
     return NextResponse.json({

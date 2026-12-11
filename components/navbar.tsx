@@ -209,11 +209,7 @@ export function Navbar() {
             <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
               {activeUser ? (
                 <>
-                  {activeUser.role === "super_admin" && (
-                    <span className="label-mono rounded-[2px] bg-terracotta px-1.5 py-0.5 text-[10px] text-limestone">
-                      ADMIN
-                    </span>
-                  )}
+
                   <span className="max-w-[10rem] truncate text-sm text-gulf/80">
                     {activeUser.fullName}
                   </span>

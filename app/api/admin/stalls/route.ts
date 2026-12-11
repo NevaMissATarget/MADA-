@@ -15,6 +15,14 @@ const CreateStallSchema = z.object({
   phone: z.string().trim().max(32).optional(),
   hours_en: z.string().trim().max(80).optional(),
   hours_ar: z.string().trim().max(80).optional(),
+  vip_alert_at: z.string().nullable().optional(),
+  services: z.array(z.object({
+    id: z.string().min(1).max(64),
+    name_en: z.string().trim().min(1).max(80),
+    name_ar: z.string().trim().max(80).default(""),
+    price_aed: z.number().min(0).max(5000),
+    unit: z.enum(["per_kg", "flat"]),
+  })).max(20).optional(),
 });
 
 const PatchStallSchema = z.object({

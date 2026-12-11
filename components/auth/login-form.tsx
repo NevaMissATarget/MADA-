@@ -11,7 +11,7 @@ import {
 } from "@/components/auth/auth-shell";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
-type LoginMode = "password" | "otp";
+type LoginMode = "password" | "otp" | "forgot";
 
 export function LoginForm() {
   const { t, lang } = useLanguage();
@@ -25,6 +25,7 @@ export function LoginForm() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
 
@@ -37,7 +38,7 @@ export function LoginForm() {
 
     setWorking(true);
     try {
-      // Admin backdoor / username sign-in (no "@" required)
+      // Username sign-in
       if (!trimmed.includes("@")) {
         const res = await fetch("/api/auth/admin-login", {
           method: "POST",
@@ -150,6 +151,36 @@ export function LoginForm() {
     }
   }
 
+  async function handleForgotPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    const email = identifier.trim();
+    if (!email.includes("@")) return setError(t.auth.errEmailRequired);
+    if (!isSupabaseConfigured) {
+      return setError(
+        lang === "en"
+          ? "Password recovery requires Supabase Auth."
+          : "استعادة كلمة المرور تتطلب تفعيل Supabase.",
+      );
+    }
+    setWorking(true);
+    try {
+      const supabase = createClient();
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+      });
+      if (resetErr) {
+        setError(resetErr.message);
+        return;
+      }
+      setResetSent(true);
+    } catch {
+      setError(t.auth.errGeneric);
+    } finally {
+      setWorking(false);
+    }
+  }
+
   return (
     <AuthShell
       kicker="24.1014° N, 53.4856° E"
@@ -173,16 +204,17 @@ export function LoginForm() {
 
       <OrDivider label={t.auth.orEmail} />
 
-      {/* Mode tabs: Password/Admin vs Email OTP */}
+      {/* Mode tabs */}
       <div className="mb-4 grid grid-cols-2 border border-line">
         <button
           type="button"
           onClick={() => {
             setMode("password");
             setError(null);
+            setResetSent(false);
           }}
           className={`px-3 py-2 text-xs font-medium ${
-            mode === "password"
+            mode === "password" || mode === "forgot"
               ? "bg-gulf text-limestone"
               : "bg-paper text-gulf/70 hover:text-gulf"
           }`}
@@ -194,6 +226,7 @@ export function LoginForm() {
           onClick={() => {
             setMode("otp");
             setError(null);
+            setResetSent(false);
           }}
           className={`px-3 py-2 text-xs font-medium ${
             mode === "otp"
@@ -224,15 +257,28 @@ export function LoginForm() {
               />
             </div>
             <div>
-              <label className="label" htmlFor="login-password">
-                {t.auth.password}
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="label mb-0" htmlFor="login-password">
+                  {t.auth.password}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("forgot");
+                    setError(null);
+                    setResetSent(false);
+                  }}
+                  className="text-xs text-terracotta underline-offset-4 hover:underline"
+                >
+                  {lang === "en" ? "Forgot password?" : "نسيت كلمة المرور؟"}
+                </button>
+              </div>
               <input
                 id="login-password"
                 type="password"
                 autoComplete="current-password"
                 dir="ltr"
-                className="input"
+                className="input mt-1.5"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -252,6 +298,76 @@ export function LoginForm() {
             </button>
           </div>
         </form>
+      ) : mode === "forgot" ? (
+        resetSent ? (
+          <div className="space-y-4">
+            <p className="rounded-[2px] border border-emerald bg-emerald/10 px-3 py-3 text-sm text-gulf">
+              {lang === "en"
+                ? `Password recovery link sent to ${identifier.trim()}. Check your inbox (and spam folder) and click the link to set a new password.`
+                : `تم إرسال رابط استعادة كلمة المرور إلى ${identifier.trim()}. تحقق من بريدك واضغط على الرابط لتعيين كلمة مرور جديدة.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("password");
+                setResetSent(false);
+              }}
+              className="btn btn-ghost w-full text-xs"
+            >
+              {lang === "en" ? "Back to Sign In" : "العودة لتسجيل الدخول"}
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleForgotPassword} noValidate>
+            <div className="flex flex-col gap-4">
+              <p className="text-xs leading-relaxed text-gulf/75">
+                {lang === "en"
+                  ? "Enter your account email and we will send you a link to reset your password."
+                  : "أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور."}
+              </p>
+              <div>
+                <label className="label" htmlFor="forgot-email">
+                  {t.auth.email}
+                </label>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  autoComplete="email"
+                  dir="ltr"
+                  placeholder="you@example.com"
+                  className="input"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                />
+              </div>
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-[2px] border border-terracotta bg-terracotta/10 px-3 py-2 text-sm text-terracotta"
+                >
+                  {error}
+                </p>
+              )}
+              <button type="submit" disabled={working} className="btn btn-primary w-full">
+                {working
+                  ? t.auth.working
+                  : lang === "en"
+                    ? "Send Recovery Email"
+                    : "إرسال رابط الاستعادة"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("password");
+                  setError(null);
+                }}
+                className="btn btn-ghost w-full text-xs"
+              >
+                {lang === "en" ? "Back to Sign In" : "العودة لتسجيل الدخول"}
+              </button>
+            </div>
+          </form>
+        )
       ) : !otpSent ? (
         <form onSubmit={handleSendOtp} noValidate>
           <div className="flex flex-col gap-4">
@@ -281,14 +397,19 @@ export function LoginForm() {
               {working
                 ? t.auth.working
                 : lang === "en"
-                  ? "Send 6-Digit OTP Code"
-                  : "إرسال رمز التحقق"}
+                  ? "Send 6-Digit OTP / Sign-In Link"
+                  : "إرسال رمز التحقق / رابط الدخول"}
             </button>
           </div>
         </form>
       ) : (
         <form onSubmit={handleVerifyOtp} noValidate>
           <div className="flex flex-col gap-4">
+            <p className="rounded-[2px] border border-line bg-limestone/60 px-3 py-2 text-xs text-gulf/80">
+              {lang === "en"
+                ? "Check your inbox: enter the 6-digit code below, or click the sign-in button in the email."
+                : "تحقق من بريدك: أدخل الرمز المكون من 6 أرقام أدناه، أو اضغط على زر الدخول في الرسالة."}
+            </p>
             {previewOtp && (
               <p className="rounded-[2px] border border-emerald bg-emerald/10 px-3 py-2 font-mono text-xs text-gulf">
                 {lang === "en"

@@ -356,7 +356,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
             >
               {t.market.filters.all}
             </button>
-            {SPECIES.map((sp) => {
+            {SPECIES.slice(0, 6).map((sp) => {
               const count = speciesCounts.get(sp.key) ?? 0;
               const active = speciesFilter === sp.key;
               return (
@@ -366,11 +366,29 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                   onClick={() => setSpeciesFilter(active ? null : sp.key)}
                   className={`chip ${active ? "chip-active" : ""}`}
                 >
-                  {lang === "en" ? sp.en : sp.ar}
+                  {lang === "en" ? sp.en.split(" (")[0] : sp.ar}
                   <span className="ms-1 opacity-60">({count})</span>
                 </button>
               );
             })}
+            <select
+              aria-label={lang === "en" ? "More seafood species" : "المزيد من الأسماك"}
+              value={speciesFilter ?? ""}
+              onChange={(e) => setSpeciesFilter(e.target.value || null)}
+              className="input h-8 w-auto min-w-[10rem] py-0 text-xs"
+            >
+              <option value="">
+                {lang === "en" ? `All Species (${SPECIES.length})` : `كل الأنواع (${SPECIES.length})`}
+              </option>
+              {SPECIES.map((sp) => {
+                const count = speciesCounts.get(sp.key) ?? 0;
+                return (
+                  <option key={sp.key} value={sp.key}>
+                    {lang === "en" ? sp.en : sp.ar} ({count})
+                  </option>
+                );
+              })}
+            </select>
             <span className="mx-1 h-4 w-px bg-line" />
             {(["all", "open", "auction", "vip"] as AvailabilityFilter[]).map((mode) => (
               <button
@@ -404,7 +422,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
           </div>
         </div>
 
-        {/* Two-column layout: Live Directory + Map (Dock Plan OR Google Maps) */}
+        {/* Two-column layout: Live Directory + Map (Dock Plan / Google Maps) */}
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           {/* Left: Directory */}
           <div className="flex max-h-[460px] flex-col border border-line bg-paper">

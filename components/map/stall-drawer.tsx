@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ReservePanel } from "@/components/escrow/reserve-panel";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Catch, Stall } from "@/types/database";
 
 /**
- * Slide-over manifest drawer for one stall: hours, contact, live catch rows
- * and a Google Maps navigation link. Uses logical `inset-inline-end`, so it
- * docks right in LTR and left in RTL automatically.
+ * Slide-over manifest drawer for one stall: hours, advance-order phone/WhatsApp,
+ * paid preparation services, live catch rows, and a Google Maps navigation link.
  */
 export function StallDrawer({
   stall,
@@ -27,10 +26,10 @@ export function StallDrawer({
 }) {
   const { t, lang } = useLanguage();
   const closeRef = useRef<HTMLButtonElement>(null);
-  // Lots escrow-booked during this drawer session (panel keeps its own state).
   const [reservedIds, setReservedIds] = useState<Set<string>>(new Set());
+  const [selectedServiceIds, setSelectedServiceIds] = useState<Set<string>>(new Set());
+  const [orderKg, setOrderKg] = useState<number>(2);
 
-  // Escape closes; focus lands on the close button for keyboard users.
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -49,6 +48,40 @@ export function StallDrawer({
 
   const hours = lang === "en" ? stall.hours_en : stall.hours_ar;
   const waDigits = stall.phone ? stall.phone.replace(/[^\d]/g, "") : null;
+  const services = useMemo(() => stall.services ?? [], [stall.services]);
+
+  const selectedServices = useMemo(
+    () => services.filter((s) => selectedServiceIds.has(s.id)),
+    [services, selectedServiceIds],
+  );
+
+  const servicesTotal = useMemo(() => {
+    return selectedServices.reduce((sum, s) => {
+      return sum + (s.unit === "per_kg" ? s.price_aed * Math.max(orderKg, 1) : s.price_aed);
+    }, 0);
+  }, [orderKg, selectedServices]);
+
+  const toggleService = (id: string) => {
+    setSelectedServiceIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const whatsappOrderUrl = useMemo(() => {
+    if (!waDigits) return null;
+    const svcText =
+      selectedServices.length > 0
+        ? ` (${selectedServices.map((s) => (lang === "en" ? s.name_en : s.name_ar || s.name_en)).join(", ")})`
+        : "";
+    const msg =
+      lang === "en"
+        ? `Hello ${stall.name_en} (${stall.code}), I'd like to order ${orderKg} kg in advance${svcText}.`
+        : `مرحباً ${stall.name_ar} (${stall.code})، أود طلب ${orderKg} كجم مسبقاً${svcText}.`;
+    return `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+  }, [lang, orderKg, selectedServices, stall.code, stall.name_ar, stall.name_en, waDigits]);
 
   return (
     <>
@@ -96,7 +129,7 @@ export function StallDrawer({
             type="button"
             onClick={onClose}
             aria-label={t.market.drawer.close}
-            className="rounded-[2px] border border-line px-2.5 py-1 font-mono text-sm text-gulf hover:border-gulf"
+            className="min-h-[36px] min-w-[36px] rounded-[2px] border border-line px-2.5 py-1 font-mono text-sm text-gulf hover:border-gulf"
           >
             ×
           </button>
@@ -111,31 +144,102 @@ export function StallDrawer({
             </p>
           </section>
 
-          {/* Contact */}
-          <section>
-            <p className="label-mono text-gulf/50">{t.market.drawer.contact}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              {stall.phone && (
+          {/* Contact & Advance Orders */}
+          <section className="rounded-[2px] border border-line bg-limestone/50 p-3.5">
+            <p className="label-mono text-gulf/60">
+              {lang === "en" ? "ADVANCE ORDERS & CONTACT" : "الطلب المسبق والتواصل"}
+            </p>
+            {stall.phone ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2.5">
                 <a
                   href={`tel:${stall.phone.replace(/\s/g, "")}`}
                   dir="ltr"
-                  className="font-mono text-sm text-gulf underline-offset-4 hover:text-terracotta hover:underline"
+                  className="btn btn-ghost btn-sm font-mono text-xs"
                 >
-                  {stall.phone}
+                  📞 {stall.phone}
                 </a>
-              )}
-              {waDigits && (
-                <a
-                  href={`https://wa.me/${waDigits}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="label-mono rounded-[2px] border border-line px-2 py-1 text-gulf hover:border-emerald hover:text-emerald"
-                >
-                  {t.market.drawer.whatsapp} →
-                </a>
-              )}
-            </div>
+                {whatsappOrderUrl && (
+                  <a
+                    href={whatsappOrderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary btn-sm text-xs"
+                  >
+                    {lang === "en" ? "WhatsApp Advance Order ↗" : "طلب مسبق عبر واتساب ↗"}
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="mt-1.5 text-xs text-gulf/60">
+                {lang === "en"
+                  ? "Vendor has not added a mobile number yet."
+                  : "لم يضف البائع رقم هاتف بعد."}
+              </p>
+            )}
           </section>
+
+          {/* Paid Preparation Services */}
+          {services.length > 0 && (
+            <section className="rounded-[2px] border border-line bg-paper p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="label-mono text-gulf/60">
+                  {lang === "en" ? "PREPARATION SERVICES" : "خدمات التجهيز الإضافية"}
+                </p>
+                <label className="flex items-center gap-1.5 text-xs text-gulf/75">
+                  <span>{lang === "en" ? "Qty:" : "الكمية:"}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={0.5}
+                    value={orderKg}
+                    onChange={(e) => setOrderKg(Math.max(0.5, Number(e.target.value) || 1))}
+                    className="input h-7 w-16 px-1.5 py-0 text-center font-mono text-xs"
+                    dir="ltr"
+                  />
+                  <span>kg</span>
+                </label>
+              </div>
+              <ul className="mt-2.5 space-y-2">
+                {services.map((svc) => {
+                  const checked = selectedServiceIds.has(svc.id);
+                  return (
+                    <li key={svc.id}>
+                      <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[2px] border border-line px-2.5 py-2 text-xs hover:border-gulf">
+                        <span className="flex items-center gap-2 text-gulf">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleService(svc.id)}
+                            className="h-4 w-4 accent-[#0B2D39]"
+                          />
+                          <span>
+                            {lang === "en" ? svc.name_en : svc.name_ar || svc.name_en}
+                          </span>
+                        </span>
+                        <span dir="ltr" className="font-mono text-terracotta">
+                          +{svc.price_aed.toFixed(2)} AED
+                          {svc.unit === "per_kg" ? "/kg" : ""}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {selectedServices.length > 0 && (
+                <p className="mt-2.5 flex items-center justify-between border-t border-line pt-2 text-xs font-semibold text-gulf">
+                  <span>
+                    {lang === "en"
+                      ? `Selected services (${orderKg} kg):`
+                      : `إجمالي الخدمات (${orderKg} كجم):`}
+                  </span>
+                  <span dir="ltr" className="font-mono text-terracotta">
+                    +{servicesTotal.toFixed(2)} AED
+                  </span>
+                </p>
+              )}
+            </section>
+          )}
 
           {/* Navigate */}
           <section>
