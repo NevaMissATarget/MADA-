@@ -26,7 +26,14 @@ export function LoginForm() {
   const [otpCode, setOtpCode] = useState("");
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const callbackErr = searchParams.get("error");
+  const [error, setError] = useState<string | null>(
+    callbackErr === "auth_callback"
+      ? lang === "en"
+        ? "Sign-in link expired or opened in a different browser. Please request a fresh link or use Password / Google."
+        : "انتهت صلاحية رابط الدخول أو فُتح في متصفح آخر. اطلب رابطاً جديداً أو استخدم كلمة المرور / جوجل."
+      : null,
+  );
   const [working, setWorking] = useState(false);
 
   async function handlePasswordOrAdmin(event: React.FormEvent<HTMLFormElement>) {
@@ -99,6 +106,27 @@ export function LoginForm() {
 
     setWorking(true);
     try {
+      if (isSupabaseConfigured) {
+        const supabase = createClient();
+        const { error: otpErr } = await supabase.auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+            data: {
+              full_name: email.split("@")[0] || "Member",
+              role: "buyer",
+            },
+          },
+        });
+        if (otpErr) {
+          setError(otpErr.message);
+          return;
+        }
+        setOtpSent(true);
+        return;
+      }
+
       const res = await fetch("/api/auth/otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -127,6 +155,23 @@ export function LoginForm() {
     setError(null);
     setWorking(true);
     try {
+      if (isSupabaseConfigured) {
+        const supabase = createClient();
+        const { error: verifyErr } = await supabase.auth.verifyOtp({
+          email: identifier.trim(),
+          token: otpCode.trim(),
+          type: "email",
+        });
+        if (verifyErr) {
+          setError(verifyErr.message);
+          return;
+        }
+        window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+        router.push(nextPath);
+        router.refresh();
+        return;
+      }
+
       const res = await fetch("/api/auth/otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
