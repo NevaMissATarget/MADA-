@@ -24,6 +24,7 @@ export function SignupForm() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [otpStep, setOtpStep] = useState(false);
+  const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -42,7 +43,7 @@ export function SignupForm() {
     try {
       if (isSupabaseConfigured) {
         const supabase = createClient();
-        const { error: authError } = await supabase.auth.signUp({
+        const { data: signUpData, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
@@ -55,17 +56,15 @@ export function SignupForm() {
           setError(authError.message || t.auth.errGeneric);
           return;
         }
-        // Trigger 6-digit OTP verification to prevent spam accounts
-        await fetch("/api/auth/otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "send",
-            email: email.trim(),
-            fullName: fullName.trim(),
-            role,
-          }),
-        });
+        // When email confirmation is enabled, Supabase sends the confirmation
+        // email as part of signUp. Never send a second OTP request.
+        if (signUpData.session) {
+          window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+          router.push(role === "vendor" ? "/vendor" : "/");
+          router.refresh();
+          return;
+        }
+        setMagicLinkSent(true);
         setOtpStep(true);
         return;
       }
@@ -115,7 +114,7 @@ export function SignupForm() {
       });
       const json = (await res.json()) as { ok?: boolean; message?: string };
       if (!res.ok || !json.ok) {
-        setError(json.message ?? "Invalid 6-digit OTP code");
+        setError(json.message ?? "Invalid or expired verification code");
         return;
       }
       window.dispatchEvent(new CustomEvent("mada:auth-changed"));
@@ -128,6 +127,36 @@ export function SignupForm() {
     }
   }
 
+  if (otpStep && magicLinkSent) {
+    return (
+      <AuthShell
+        kicker={lang === "en" ? "EMAIL CONFIRMATION" : "تأكيد البريد الإلكتروني"}
+        title={lang === "en" ? "Check your inbox" : "تحقق من بريدك"}
+        lede={
+          lang === "en"
+            ? `We sent one confirmation email to ${email.trim()}. Open it and click the confirmation link to activate your account.`
+            : `أرسلنا رسالة تأكيد واحدة إلى ${email.trim()}. افتحها واضغط رابط التأكيد لتفعيل حسابك.`
+        }
+        aside={
+          <Link href="/login" className="font-medium text-terracotta underline-offset-4 hover:underline">
+            {t.auth.backToSignIn}
+          </Link>
+        }
+      >
+        <div className="space-y-4">
+          <p className="rounded-[2px] border border-line bg-paper px-3 py-3 text-sm text-gulf/80">
+            {lang === "en"
+              ? "If it is not there, check your spam folder. The link opens MADA and signs you in."
+              : "إذا لم تجد الرسالة، تحقق من مجلد البريد غير المرغوب فيه. سيفتح الرابط مدى ويسجل دخولك."}
+          </p>
+          <Link href="/login" className="btn btn-primary block w-full text-center">
+            {t.auth.backToSignIn}
+          </Link>
+        </div>
+      </AuthShell>
+    );
+  }
+
   if (otpStep) {
     return (
       <AuthShell
@@ -135,8 +164,8 @@ export function SignupForm() {
         title={lang === "en" ? "Verify your email OTP" : "تأكيد رمز التحقق"}
         lede={
           lang === "en"
-            ? `Enter the 6-digit verification code sent to ${email.trim()} to activate your ${role} account.`
-            : `أدخل الرمز المكون من 6 أرقام المرسل إلى ${email.trim()} لتفعيل حسابك.`
+            ? `Enter the verification code sent to ${email.trim()} to activate your ${role} account.`
+            : `أدخل رمز التحقق المرسل إلى ${email.trim()} لتفعيل حسابك.`
         }
         aside={
           <Link
@@ -157,18 +186,18 @@ export function SignupForm() {
           )}
           <div>
             <label className="label" htmlFor="signup-otp">
-              {lang === "en" ? "6-Digit Verification Code" : "رمز التحقق (6 أرقام)"}
+              {lang === "en" ? "Email Verification Code" : "رمز التحقق عبر البريد الإلكتروني"}
             </label>
             <input
               id="signup-otp"
               type="text"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={8}
               dir="ltr"
-              placeholder="123456"
+              placeholder="Enter code"
               className="input font-mono tracking-widest"
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
             />
           </div>
           {error && (

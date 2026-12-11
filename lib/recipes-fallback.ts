@@ -1,4 +1,5 @@
 import type { RecipeSet } from "@/lib/recipes";
+import { SPECIES } from "@/lib/market-shared";
 
 /**
  * Curated bilingual fallback recipe sets — shown when ZAI_API_KEY is not set
@@ -700,5 +701,20 @@ export function fallbackRecipeSet(speciesKey?: string | null): RecipeSet {
     const set = FALLBACK_RECIPES[speciesKey];
     return { ...set, recipes: set.recipes.map((r) => ({ ...r })) };
   }
+
+  // Every species in the market catalogue gets a correctly labelled fallback,
+  // even when a dedicated three-cuisine set has not yet been curated.
+  const species = speciesKey
+    ? SPECIES.find((item) => item.key === speciesKey)
+    : undefined;
+  if (species) {
+    return {
+      ...generic,
+      fish_en: species.en,
+      fish_ar: species.ar,
+      recipes: generic.recipes.map((r) => ({ ...r })),
+    };
+  }
+
   return { ...generic, recipes: generic.recipes.map((r) => ({ ...r })) };
 }

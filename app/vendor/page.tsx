@@ -23,7 +23,10 @@ export default async function VendorPage() {
     redirect("/login?next=/vendor");
   }
 
-  if (activeUser.role !== "vendor" && activeUser.role !== "super_admin") {
+  if (
+    activeUser.role !== "vendor" &&
+    !(activeUser.role === "super_admin" && activeUser.viewMode === "vendor")
+  ) {
     return <VendorAccessNotice />;
   }
 

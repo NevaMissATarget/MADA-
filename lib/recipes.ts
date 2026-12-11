@@ -67,4 +67,10 @@ Exactly 3 recipes, one per style, in this order:
 2. "indian" — a coastal Indian dish (Malabar/Kerala/Goan curries, spice rubs, tempering with curry leaves and mustard seeds).
 3. "continental" — a European home-kitchen dish (herb-crusted, pan-seared, meunière, roasted).
 Keep steps practical for a home kitchen. Respect the search query if one is given
-(e.g. "quick 20 minute dinner" → shorter duration; "no chilli" → avoid chilli).`;
+(e.g. "quick 20 minute dinner" → shorter duration; "no chilli" → avoid chilli).
+When the query requests a method, follow it (grilled, baked, steamed, fried, or one-pot).
+Treat dietary requests as strict constraints: dairy-free, gluten-free, low-sodium,
+low-spice, or high-protein. Avoid claiming a dish is allergy-safe unless cross-contamination
+can also be controlled. Use realistic quantities, safe fish handling, and doneness guidance;
+cook finfish to 63°C / 145°F or until opaque and flakes easily. Prefer locally available
+Gulf ingredients and useful substitutions. Do not repeat the same dish across columns.`;
