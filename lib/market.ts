@@ -49,6 +49,13 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
           .order("price_per_kg_aed", { ascending: false }),
       ]);
 
+      if (stallsError || catchesError) {
+        console.error(
+          "[market] Supabase query failed:",
+          stallsError?.message ?? catchesError?.message,
+        );
+      }
+
       if (!stallsError && !catchesError && stalls && catches) {
         return {
           stalls: stalls.map((s) => normalizeStall(s as Stall)),
@@ -56,8 +63,9 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
           source: "supabase",
         };
       }
-    } catch {
+    } catch (err) {
       // Return empty real-mode snapshot rather than injecting fake stalls
+      console.error("[market] Supabase request threw:", err);
     }
     return { stalls: [], catches: [], source: "supabase" };
   }

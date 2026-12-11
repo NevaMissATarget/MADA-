@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getActiveUser } from "@/lib/auth-session";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
+
+const ServiceSchema = z.object({
+  id: z.string().min(1).max(64),
+  name_en: z.string().trim().min(1).max(80),
+  name_ar: z.string().trim().max(80).default(""),
+  price_aed: z.number().min(0).max(5000),
+  unit: z.enum(["per_kg", "flat"]),
+});
 
 const CreateStallSchema = z.object({
   code: z.string().trim().min(2).max(16),
@@ -16,13 +24,7 @@ const CreateStallSchema = z.object({
   hours_en: z.string().trim().max(80).optional(),
   hours_ar: z.string().trim().max(80).optional(),
   vip_alert_at: z.string().nullable().optional(),
-  services: z.array(z.object({
-    id: z.string().min(1).max(64),
-    name_en: z.string().trim().min(1).max(80),
-    name_ar: z.string().trim().max(80).default(""),
-    price_aed: z.number().min(0).max(5000),
-    unit: z.enum(["per_kg", "flat"]),
-  })).max(20).optional(),
+  services: z.array(ServiceSchema).max(20).optional(),
 });
 
 const PatchStallSchema = z.object({
@@ -34,6 +36,8 @@ const PatchStallSchema = z.object({
   phone: z.string().trim().max(32).optional(),
   hours_en: z.string().trim().max(80).optional(),
   hours_ar: z.string().trim().max(80).optional(),
+  vip_contacts: z.string().trim().max(500).nullable().optional(),
+  services: z.array(ServiceSchema).max(20).optional(),
 });
 
 export async function POST(request: Request) {
@@ -41,7 +45,7 @@ export async function POST(request: Request) {
   if (user?.role !== "super_admin") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  const admin = createAdminClient();
+  const admin = tryAdminClient();
   if (!admin) {
     return NextResponse.json(
       { error: "supabase_not_configured" },
@@ -69,6 +73,7 @@ export async function POST(request: Request) {
       phone: body.phone ?? null,
       hours_en: body.hours_en ?? "06:00–14:00 · Daily",
       hours_ar: body.hours_ar ?? "06:00–14:00 · يوميًا",
+      services: body.services ?? [],
     })
     .select("*")
     .single();
@@ -87,7 +92,7 @@ export async function PATCH(request: Request) {
   if (user?.role !== "super_admin") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  const admin = createAdminClient();
+  const admin = tryAdminClient();
   if (!admin) {
     return NextResponse.json(
       { error: "supabase_not_configured" },
@@ -135,7 +140,7 @@ export async function DELETE(request: Request) {
   if (user?.role !== "super_admin") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  const admin = createAdminClient();
+  const admin = tryAdminClient();
   if (!admin) {
     return NextResponse.json(
       { error: "supabase_not_configured" },

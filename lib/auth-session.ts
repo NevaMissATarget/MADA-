@@ -17,12 +17,13 @@ export const OTP_COOKIE = "mada_otp_challenge";
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
 
 function secretKey(): string {
-  return (
-    process.env.SESSION_SECRET ??
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    process.env.ZAI_API_KEY ??
-    "mada-al-mirfa-harbour-session-secret-2026"
-  );
+  const secret = process.env.SESSION_SECRET ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  // Never sign sessions with a publicly known string in production.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET (or SUPABASE_SERVICE_ROLE_KEY) must be set.");
+  }
+  return "mada-local-dev-only-secret";
 }
 
 function signPayload(data: unknown): string {

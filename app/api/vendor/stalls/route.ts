@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getActiveUser } from "@/lib/auth-session";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const admin = createAdminClient();
+  const admin = tryAdminClient();
   if (!admin) {
     return NextResponse.json(
       { error: "supabase_not_configured" },

@@ -44,6 +44,10 @@ export async function getImpactSnapshot(): Promise<ImpactSnapshot> {
         .eq("entry_type", "donation")
         .order("occurred_at", { ascending: false });
 
+      if (error) {
+        console.error("[impact] Supabase ledger query failed:", error.message);
+      }
+
       if (!error && data) {
         const rows = data as Array<
           Pick<RedCrescentLedgerEntry, "reference" | "amount_aed" | "species" | "notes" | "occurred_at">
@@ -77,8 +81,9 @@ export async function getImpactSnapshot(): Promise<ImpactSnapshot> {
           source: "supabase",
         };
       }
-    } catch {
+    } catch (err) {
       // fall through to the empty preview snapshot
+      console.error("[impact] Supabase ledger request threw:", err);
     }
   }
   return {

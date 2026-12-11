@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryAdminClient } from "@/lib/supabase/admin";
 
 /**
  * OAuth / email-confirmation / magic-link return point.
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (user) {
-    const admin = createAdminClient();
+    const admin = tryAdminClient();
     const db = admin ?? supabase;
     const fullName =
       (user.user_metadata?.full_name as string | undefined) ??

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getActiveUser } from "@/lib/auth-session";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { tryAdminClient } from "@/lib/supabase/admin";
 import { getMarketSnapshot, normalizeCatch, normalizeStall } from "@/lib/market";
 import {
   VendorAccessNotice,
@@ -52,7 +52,7 @@ export default async function VendorPage() {
   }
 
   const db =
-    (activeUser.role === "super_admin" ? createAdminClient() : null) ??
+    (activeUser.role === "super_admin" ? tryAdminClient() : null) ??
     (await createClient());
 
   const [{ data: stalls }, { data: catches }, { data: lotReservations }] =
