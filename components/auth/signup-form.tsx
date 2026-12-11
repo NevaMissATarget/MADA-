@@ -24,6 +24,7 @@ export function SignupForm() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [otpStep, setOtpStep] = useState(false);
+  const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -55,17 +56,10 @@ export function SignupForm() {
           setError(authError.message || t.auth.errGeneric);
           return;
         }
-        // Trigger 6-digit OTP verification to prevent spam accounts
-        await fetch("/api/auth/otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "send",
-            email: email.trim(),
-            fullName: fullName.trim(),
-            role,
-          }),
-        });
+        // Supabase signUp already sends the configured confirmation email.
+        // Do not send a second OTP request: that creates duplicate emails and
+        // can invalidate the first confirmation token.
+        setMagicLinkSent(true);
         setOtpStep(true);
         return;
       }
@@ -126,6 +120,36 @@ export function SignupForm() {
     } finally {
       setWorking(false);
     }
+  }
+
+  if (otpStep && magicLinkSent) {
+    return (
+      <AuthShell
+        kicker={lang === "en" ? "EMAIL CONFIRMATION" : "تأكيد البريد الإلكتروني"}
+        title={lang === "en" ? "Check your inbox" : "تحقق من بريدك"}
+        lede={
+          lang === "en"
+            ? `We sent one confirmation email to ${email.trim()}. Open it and click the confirmation link to activate your account.`
+            : `أرسلنا رسالة تأكيد واحدة إلى ${email.trim()}. افتحها واضغط رابط التأكيد لتفعيل حسابك.`
+        }
+        aside={
+          <Link href="/login" className="font-medium text-terracotta underline-offset-4 hover:underline">
+            {t.auth.backToSignIn}
+          </Link>
+        }
+      >
+        <div className="space-y-4">
+          <p className="rounded-[2px] border border-line bg-paper px-3 py-3 text-sm text-gulf/80">
+            {lang === "en"
+              ? "If it is not there, check your spam folder. The link opens MADA and signs you in."
+              : "إذا لم تجد الرسالة، تحقق من مجلد البريد غير المرغوب فيه. سيفتح الرابط مدى ويسجل دخولك."}
+          </p>
+          <Link href="/login" className="btn btn-primary block w-full text-center">
+            {t.auth.backToSignIn}
+          </Link>
+        </div>
+      </AuthShell>
+    );
   }
 
   if (otpStep) {
