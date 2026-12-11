@@ -375,7 +375,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               aria-label={lang === "en" ? "More seafood species" : "المزيد من الأسماك"}
               value={speciesFilter ?? ""}
               onChange={(e) => setSpeciesFilter(e.target.value || null)}
-              className="input h-8 w-auto min-w-[10rem] py-0 text-xs"
+              className="input h-10 !py-1.5 text-xs sm:w-auto sm:min-w-[11rem]"
             >
               <option value="">
                 {lang === "en" ? `All Species (${SPECIES.length})` : `كل الأنواع (${SPECIES.length})`}

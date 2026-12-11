@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getActiveUser } from "@/lib/auth-session";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+
+const CreateStallSchema = z.object({
+  code: z.string().trim().min(2).max(16),
+  name_en: z.string().trim().min(2).max(120),
+  name_ar: z.string().trim().min(1).max(120),
+  zone: z.string().trim().min(1).max(16).default("A1"),
+  latitude: z.number().min(23).max(26).default(24.1014),
+  longitude: z.number().min(52).max(55).default(53.4856),
+  phone: z.string().trim().max(32).optional(),
+  hours_en: z.string().trim().max(80).optional(),
+  hours_ar: z.string().trim().max(80).optional(),
+});
+
+export async function POST(request: Request) {
+  const user = await getActiveUser();
+  if (!user || (user.role !== "vendor" && user.role !== "super_admin")) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "supabase_not_configured" },
+      { status: 503 },
+    );
+  }
+
+  let body: z.infer<typeof CreateStallSchema>;
+  try {
+    body = CreateStallSchema.parse(await request.json());
+  } catch (err) {
+    const msg =
+      err instanceof z.ZodError
+        ? err.issues.map((i) => i.message).join(", ")
+        : "Invalid payload";
+    return NextResponse.json({ error: "bad_request", message: msg }, { status: 400 });
+  }
+
+  const { data, error } = await admin
+    .from("stalls")
+    .insert({
+      code: body.code.toUpperCase(),
+      name_en: body.name_en,
+      name_ar: body.name_ar,
+      zone: body.zone.toUpperCase(),
+      vendor_id: user.role === "vendor" ? user.id : null,
+      latitude: body.latitude,
+      longitude: body.longitude,
+      status: "open",
+      phone: body.phone || null,
+      hours_en: body.hours_en || "06:00–14:00 · Sat–Thu",
+      hours_ar: body.hours_ar || "06:00–14:00 · السبت–الخميس",
+      vip_alert_active: false,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: "db_error", message: error.message }, { status: 400 });
+  }
+  return NextResponse.json({ stall: data });
+}

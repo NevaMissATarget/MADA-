@@ -27,9 +27,8 @@ export {
 export type { MarketSnapshot, MarketSource, SpeciesKey } from "@/lib/market-shared";
 
 /**
- * Reads stalls + live catches from Supabase when the project is connected;
- * otherwise (or on any error) returns the seed snapshot. Runs on the server
- * only — the browser subscribes to Realtime for live updates.
+ * Reads stalls + live catches from Supabase when the project is connected.
+ * Never falls back to fake seed stalls when Supabase env vars are configured.
  */
 export async function getMarketSnapshot(): Promise<MarketSnapshot> {
   if (
@@ -58,8 +57,9 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
         };
       }
     } catch {
-      // fall through to the seed snapshot
+      // Return empty real-mode snapshot rather than injecting fake stalls
     }
+    return { stalls: [], catches: [], source: "supabase" };
   }
   return fallbackSnapshot();
 }

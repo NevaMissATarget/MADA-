@@ -133,7 +133,10 @@ export function VendorConsole({
   const [notice, setNotice] = useState<string | null>(null);
 
   // ── Setup form state ──
+  const [createMode, setCreateMode] = useState(() => stalls.filter((s) => demo || !s.vendor_id).length === 0);
   const [setupCode, setSetupCode] = useState("");
+  const [newCode, setNewCode] = useState("ST-01");
+  const [newZone, setNewZone] = useState("A1");
   const [nameEn, setNameEn] = useState("");
   const [nameAr, setNameAr] = useState("");
   const [phone, setPhone] = useState("");
@@ -356,7 +359,73 @@ export function VendorConsole({
   async function handleSetup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
-    const chosen = stalls.find((s) => s.code === setupCode);
+
+    if (createMode) {
+      if (!newCode.trim() || !nameEn.trim()) {
+        return setNotice(
+          lang === "en"
+            ? "Enter a stall number (e.g. ST-01) and shop name."
+            : "أدخل رقم الكشك واسم المحل.",
+        );
+      }
+      setBusy(true);
+      try {
+        if (!demo && isSupabaseConfigured) {
+          const res = await fetch("/api/vendor/stalls", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: newCode.trim().toUpperCase(),
+              zone: newZone,
+              name_en: nameEn.trim(),
+              name_ar: nameAr.trim() || nameEn.trim(),
+              phone: phone.trim() || undefined,
+              hours_en: hoursEn.trim() || undefined,
+              hours_ar: hoursAr.trim() || undefined,
+            }),
+          });
+          const json = (await res.json()) as { stall?: Stall; message?: string };
+          if (!res.ok || !json.stall) {
+            setNotice(json.message ?? "Could not create stall.");
+            return;
+          }
+          const created = normalizeStall(json.stall);
+          setAllStalls((prev) => [...prev, created].sort((a, b) => a.code.localeCompare(b.code)));
+          setMyStall(created);
+          setMyCatches([]);
+        } else {
+          const created = normalizeStall({
+            id: `local-${Date.now()}`,
+            code: newCode.trim().toUpperCase(),
+            zone: newZone,
+            vendor_id: session?.id ?? null,
+            name_en: nameEn.trim(),
+            name_ar: nameAr.trim() || nameEn.trim(),
+            latitude: 24.1014,
+            longitude: 53.4856,
+            status: "open",
+            quota_kg_daily: 300,
+            phone: phone.trim() || null,
+            hours_en: hoursEn.trim() || "06:00–14:00 · Sat–Thu",
+            hours_ar: hoursAr.trim() || "06:00–14:00 · السبت–الخميس",
+            vip_contacts: vipContacts.trim() || null,
+            vip_alert_active: false,
+            vip_alert_at: null,
+            services: [],
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+          setAllStalls((prev) => [...prev, created]);
+          setMyStall(created);
+          setMyCatches([]);
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    const chosen = allStalls.find((s) => s.code === setupCode);
     if (!chosen) return setNotice(t.vendor.errStallRequired);
 
     setBusy(true);
@@ -656,7 +725,7 @@ export function VendorConsole({
 
   /* ── Render ─────────────────────────────────────────────────────────── */
 
-  const unclaimed = stalls.filter((s) => demo || !s.vendor_id);
+  const unclaimed = allStalls.filter((s) => demo || !s.vendor_id);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
@@ -713,19 +782,33 @@ export function VendorConsole({
               </label>
               <select
                 id="admin-stall-select"
-                className="input h-8 w-auto py-0 text-xs"
+                className="input h-10 w-auto !py-1.5 text-xs"
                 value={myStall?.id ?? ""}
                 onChange={(e) => {
                   const found = allStalls.find((st) => st.id === e.target.value) ?? null;
                   setMyStall(found);
                 }}
               >
-                {allStalls.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.code} — {lang === "ar" ? st.name_ar : st.name_en}
-                  </option>
-                ))}
+                {allStalls.length === 0 ? (
+                  <option value="">{lang === "en" ? "No stalls yet" : "لا توجد أكشاك بعد"}</option>
+                ) : (
+                  allStalls.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.code} — {lang === "ar" ? st.name_ar : st.name_en}
+                    </option>
+                  ))
+                )}
               </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateMode(true);
+                  setMyStall(null);
+                }}
+                className="btn btn-primary btn-sm text-xs"
+              >
+                {lang === "en" ? "+ New Stall" : "+ كشك جديد"}
+              </button>
             </div>
             <button
               type="button"
@@ -750,30 +833,83 @@ export function VendorConsole({
           </h2>
           <p className="mt-2 text-sm text-gulf/70">{t.vendor.setupLede}</p>
 
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="setup-code">
-                {t.vendor.stallCode}
-              </label>
-              <select
-                id="setup-code"
-                value={setupCode}
-                onChange={(e) => setSetupCode(e.target.value)}
-                className="input font-mono"
+          <div className="mt-4 flex flex-wrap gap-2">
+            {unclaimed.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCreateMode(false)}
+                className={`chip ${!createMode ? "chip-active" : ""}`}
               >
-                <option value="" disabled>
-                  —
-                </option>
-                {unclaimed.map((s) => (
-                  <option key={s.code} value={s.code}>
-                    {s.code} · {lang === "en" ? s.name_en : s.name_ar}
+                {lang === "en" ? "Claim Existing Berth" : "استلام كشك حالي"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCreateMode(true)}
+              className={`chip ${createMode ? "chip-active" : ""}`}
+            >
+              {lang === "en" ? "+ Create New Stall" : "+ إنشاء كشك جديد"}
+            </button>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {createMode ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="new-stall-code">
+                    {t.vendor.stallCode}
+                  </label>
+                  <input
+                    id="new-stall-code"
+                    type="text"
+                    dir="ltr"
+                    placeholder="ST-01"
+                    className="input font-mono uppercase"
+                    value={newCode}
+                    onChange={(e) => setNewCode(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="new-stall-zone">
+                    {lang === "en" ? "Pier / Berth" : "الرصيف"}
+                  </label>
+                  <select
+                    id="new-stall-zone"
+                    className="input font-mono"
+                    value={newZone}
+                    onChange={(e) => setNewZone(e.target.value)}
+                  >
+                    {["A1","A2","A3","A4","B1","B2","B3","B4","C1","C2","C3","C4"].map((z) => (
+                      <option key={z} value={z}>{z}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="label" htmlFor="setup-code">
+                  {t.vendor.stallCode}
+                </label>
+                <select
+                  id="setup-code"
+                  value={setupCode}
+                  onChange={(e) => setSetupCode(e.target.value)}
+                  className="input font-mono"
+                >
+                  <option value="" disabled>
+                    —
                   </option>
-                ))}
-              </select>
-              <p className="mt-1 font-mono text-[11px] text-gulf/50">
-                {t.vendor.stallCodeHint}
-              </p>
-            </div>
+                  {unclaimed.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.code} · {lang === "en" ? s.name_en : s.name_ar}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 font-mono text-[11px] text-gulf/50">
+                  {t.vendor.stallCodeHint}
+                </p>
+              </div>
+            )}
             <div>
               <label className="label" htmlFor="setup-phone">
                 {t.vendor.phone}
