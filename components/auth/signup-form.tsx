@@ -114,7 +114,7 @@ export function SignupForm() {
       });
       const json = (await res.json()) as { ok?: boolean; message?: string };
       if (!res.ok || !json.ok) {
-        setError(json.message ?? "Invalid 6-digit OTP code");
+        setError(json.message ?? "Invalid or expired verification code");
         return;
       }
       window.dispatchEvent(new CustomEvent("mada:auth-changed"));
@@ -164,8 +164,8 @@ export function SignupForm() {
         title={lang === "en" ? "Verify your email OTP" : "تأكيد رمز التحقق"}
         lede={
           lang === "en"
-            ? `Enter the 6-digit verification code sent to ${email.trim()} to activate your ${role} account.`
-            : `أدخل الرمز المكون من 6 أرقام المرسل إلى ${email.trim()} لتفعيل حسابك.`
+            ? `Enter the verification code sent to ${email.trim()} to activate your ${role} account.`
+            : `أدخل رمز التحقق المرسل إلى ${email.trim()} لتفعيل حسابك.`
         }
         aside={
           <Link
@@ -186,18 +186,18 @@ export function SignupForm() {
           )}
           <div>
             <label className="label" htmlFor="signup-otp">
-              {lang === "en" ? "6-Digit Verification Code" : "رمز التحقق (6 أرقام)"}
+              {lang === "en" ? "Email Verification Code" : "رمز التحقق عبر البريد الإلكتروني"}
             </label>
             <input
               id="signup-otp"
               type="text"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={8}
               dir="ltr"
-              placeholder="123456"
+              placeholder="Enter code"
               className="input font-mono tracking-widest"
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\\D/g, "").slice(0, 8))}
             />
           </div>
           {error && (
