@@ -143,7 +143,7 @@ export function RecipeStudio({
       {/* Species chips — what the stalls are actually holding */}
       <div className="flex flex-wrap items-center gap-2 border-y border-line bg-paper px-4 py-3">
         <span className="label-mono text-gulf/50">{t.recipes.speciesLabel}</span>
-        {SPECIES.slice(0, 12).map((species) => {
+        {SPECIES.map((species) => {
           const active = speciesKeyOf(query || set.fish_en) === species.key;
           return (
             <button
@@ -160,6 +160,30 @@ export function RecipeStudio({
         {lots && lots.some((l) => l.is_vip) && (
           <span className="chip chip-terracotta ms-auto">{t.market.filters.vipCatch}</span>
         )}
+      </div>
+
+      {/* One-tap cooking preferences; the AI treats these as recipe constraints. */}
+      <div className="mt-4 flex flex-wrap gap-2" aria-label={lang === "en" ? "Recipe preferences" : "تفضيلات الوصفات"}>
+        {[
+          { en: "Under 20 minutes", ar: "أقل من ٢٠ دقيقة", query: "quick meal under 20 minutes" },
+          { en: "Grilled", ar: "مشوي", query: "grilled recipe" },
+          { en: "Oven baked", ar: "مطهو بالفرن", query: "oven baked recipe" },
+          { en: "Low spice", ar: "بهارات خفيفة", query: "mild spices, no chilli" },
+          { en: "No dairy", ar: "بدون ألبان", query: "dairy-free recipe" },
+          { en: "High protein", ar: "غني بالبروتين", query: "high-protein balanced meal" },
+          { en: "Family size", ar: "للعائلة", query: "family meal for 6 people" },
+          { en: "Budget friendly", ar: "اقتصادي", query: "budget-friendly ingredients" },
+        ].map((option) => (
+          <button
+            key={option.query}
+            type="button"
+            disabled={searching}
+            onClick={() => void runSearch([set.fish_en, option.query].join(" "))}
+            className="chip"
+          >
+            {lang === "en" ? option.en : option.ar}
+          </button>
+        ))}
       </div>
 
       {/* Voice / text search bar */}
