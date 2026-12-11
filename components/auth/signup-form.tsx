@@ -197,7 +197,7 @@ export function SignupForm() {
               placeholder="Enter code"
               className="input font-mono tracking-widest"
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\\D/g, "").slice(0, 8))}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
             />
           </div>
           {error && (
