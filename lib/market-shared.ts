@@ -1,4 +1,4 @@
-import type { Catch, Stall } from "@/types/database";
+import type { Catch, Stall, StallService } from "@/types/database";
 
 /**
  * Client-safe market data layer: types, canonical species, URL helpers,
@@ -16,14 +16,31 @@ export interface MarketSnapshot {
 
 /** Canonical species the filters and the AI parser key off. */
 export const SPECIES = [
-  { key: "hamour", en: "Hamour", ar: "هامور" },
+  { key: "hamour", en: "Hamour (Grouper)", ar: "هامور" },
   { key: "kanaad", en: "Kingfish (Kanaad)", ar: "كنعد" },
-  { key: "shaari", en: "Shaari", ar: "شعري" },
-  { key: "safi", en: "Safi", ar: "صافي" },
-  { key: "prawns", en: "Prawns", ar: "روبيان" },
-  { key: "subaiti", en: "Subaiti", ar: "سبيطي" },
-  { key: "crab", en: "Crab", ar: "قبقوب" },
-  { key: "squid", en: "Squid", ar: "خثاق" },
+  { key: "shaari", en: "Shaari (Emperor)", ar: "شعري" },
+  { key: "safi", en: "Safi (Rabbitfish)", ar: "صافي" },
+  { key: "prawns", en: "Prawns / Shrimp", ar: "روبيان" },
+  { key: "subaiti", en: "Subaiti (Sea Bream)", ar: "سبيطي" },
+  { key: "sultan_ibrahim", en: "Sultan Ibrahim", ar: "سلطان إبراهيم" },
+  { key: "zubaidi", en: "Zubaidi (Pomfret)", ar: "زبيدي" },
+  { key: "jesh", en: "Jesh (Trevally)", ar: "جش" },
+  { key: "kofer", en: "Kofer (Jobfish)", ar: "كوفر" },
+  { key: "faskar", en: "Faskar (Bream)", ar: "فسكر" },
+  { key: "farsh", en: "Farsh (Sweetlips)", ar: "فرش" },
+  { key: "nagroor", en: "Nagroor (Grunter)", ar: "نقرور" },
+  { key: "red_snapper", en: "Red Snapper (Hamra)", ar: "حمراء" },
+  { key: "sea_bass", en: "Sea Bass (Qaroos)", ar: "قاروص" },
+  { key: "barracuda", en: "Barracuda (Jidd)", ar: "جد / باراكودا" },
+  { key: "tuna", en: "Tuna (Qubab)", ar: "قباب / تونة" },
+  { key: "mullet", en: "Mullet (Biah)", ar: "بياح" },
+  { key: "sardine", en: "Sardine (Oomah)", ar: "عومة / سردين" },
+  { key: "crab", en: "Blue Crab (Qabqab)", ar: "قبقوب" },
+  { key: "lobster", en: "Lobster", ar: "أم الروبيان" },
+  { key: "squid", en: "Squid (Khathaq)", ar: "خثاق" },
+  { key: "cuttlefish", en: "Cuttlefish (Habbar)", ar: "حبار" },
+  { key: "octopus", en: "Octopus", ar: "أخطبوط" },
+  { key: "clams", en: "Clams / Mussels", ar: "محار" },
 ] as const;
 
 export type SpeciesKey = (typeof SPECIES)[number]["key"];
@@ -31,12 +48,29 @@ export type SpeciesKey = (typeof SPECIES)[number]["key"];
 const SPECIES_MATCHERS: Array<[SpeciesKey, RegExp]> = [
   ["hamour", /hamour|هامور|hamor|grouper/i],
   ["kanaad", /kanaad|kanad|كنعد|kingfish/i],
-  ["shaari", /shaari|شعري|shari|emperor/i],
+  ["shaari", /shaari|شعري|shari|sheri|emperor/i],
   ["safi", /safi|صافي|rabbitfish/i],
   ["prawns", /prawn|روبيان|shrimp|jumbo/i],
-  ["subaiti", /subaiti|سبيطي|seabream|bream/i],
+  ["subaiti", /subaiti|سبيطي|sobaity|seabream|bream/i],
+  ["sultan_ibrahim", /sultan|ibrahim|سلطان إبراهيم|red mullet/i],
+  ["zubaidi", /zubaidi|زبيدي|pomfret/i],
+  ["jesh", /jesh|جش|trevally/i],
+  ["kofer", /kofer|كوفر|jobfish/i],
+  ["faskar", /faskar|فسكر/i],
+  ["farsh", /farsh|فرش|sweetlips/i],
+  ["nagroor", /nagroor|نقرور|grunter/i],
+  ["red_snapper", /snapper|hamra|حمراء/i],
+  ["sea_bass", /sea\s*bass|seabass|qaroos|قاروص/i],
+  ["barracuda", /barracuda|jidd|جد/i],
+  ["tuna", /tuna|qubab|قباب|تونة/i],
+  ["mullet", /mullet|biah|بياح/i],
+  ["sardine", /sardine|oomah|عومة|سردين/i],
   ["crab", /crab|قبقوب|سلطعون/i],
-  ["squid", /squid|خثاق|calamari|حبار/i],
+  ["lobster", /lobster|أم الروبيان|لوبستر/i],
+  ["squid", /squid|خثاق|calamari/i],
+  ["cuttlefish", /cuttlefish|habbar|حبار/i],
+  ["octopus", /octopus|أخطبوط/i],
+  ["clams", /clam|mussel|oyster|محار/i],
 ];
 
 /** Maps a free-text (often AI-parsed) species name to a canonical filter key. */
@@ -89,6 +123,9 @@ export function normalizeStall(raw: Stall): Stall {
     hours_en: raw.hours_en ?? "06:00–14:00 · Sat–Thu",
     hours_ar: raw.hours_ar ?? "06:00–14:00 · السبت–الخميس",
     vip_alert_active: Boolean(raw.vip_alert_active),
+    services: Array.isArray((raw as { services?: unknown }).services)
+      ? ((raw as { services: StallService[] }).services)
+      : [],
   };
 }
 

@@ -4,10 +4,18 @@ import type { Database } from "@/types/database";
 
 /**
  * Refreshes the Supabase auth session on every matched request so server
- * components always see a valid token. Step 2 will add route protection
- * here (e.g. redirect anonymous users away from /account).
+ * components always see a valid token. Also forwards `/?code=...` to
+ * `/auth/callback?code=...` so Supabase magic/recovery links work even if
+ * redirected to the site root.
  */
 export async function updateSession(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname === "/" && searchParams.has("code")) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    return NextResponse.redirect(callbackUrl);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
@@ -31,18 +39,11 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Do not run code between createServerClient and getSession().
+  // Do not run code between createServerClient and getUser().
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Example for later steps:
-  // const { pathname } = request.nextUrl;
-  // if (!user && pathname.startsWith("/account")) {
-  //   const url = request.nextUrl.clone();
-  //   url.pathname = "/login";
-  //   return NextResponse.redirect(url);
-  // }
   void user;
 
   return response;

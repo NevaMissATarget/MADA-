@@ -15,6 +15,14 @@ export type ReservationStatus =
   | "completed";
 export type LedgerEntryType = "donation" | "distribution" | "purchase";
 
+export type StallService = {
+  id: string;
+  name_en: string;
+  name_ar: string;
+  price_aed: number;
+  unit: "per_kg" | "flat";
+};
+
 export type Profile = {
   id: string; // mirrors auth.users.id
   full_name: string | null;
@@ -43,6 +51,7 @@ export type Stall = {
   vip_contacts: string | null; // private VIP buyer list (vendor hub setup)
   vip_alert_active: boolean; // terracotta radar pulse on the harbor map
   vip_alert_at: string | null;
+  services?: StallService[]; // optional add-on services (cleaning, filleting, ice pack)
   created_at: string;
   updated_at: string;
 }

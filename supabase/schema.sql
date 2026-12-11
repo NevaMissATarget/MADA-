@@ -163,6 +163,7 @@ create table if not exists public.stalls (
   vip_contacts     text,                           -- private VIP buyer list (vendor hub setup)
   vip_alert_active boolean not null default false, -- terracotta radar pulse on the harbor map
   vip_alert_at     timestamptz,
+  services         jsonb not null default '[]'::jsonb,
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
