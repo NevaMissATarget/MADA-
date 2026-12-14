@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { getActiveUser, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, createSessionToken } from "@/lib/auth-session";
-import { tryAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
+import { z } from "zod";
+import {
+  createSessionToken,
+  getActiveUser,
+  SESSION_COOKIE,
+  SESSION_COOKIE_OPTIONS,
+} from "@/lib/auth-session";
+import { tryAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
@@ -20,6 +25,33 @@ const SettingsPatchSchema = z
 const VENDOR_STALL_COLUMNS =
   "id,code,name_en,name_ar,hours_en,hours_ar,phone,maps_url";
 
+function updatedLocalUser(
+  user: NonNullable<Awaited<ReturnType<typeof getActiveUser>>>,
+  updates: { full_name?: string; locale?: "en" | "ar" },
+) {
+  return {
+    ...user,
+    ...(updates.full_name !== undefined ? { fullName: updates.full_name } : {}),
+    ...(updates.locale !== undefined ? { locale: updates.locale } : {}),
+  };
+}
+
+async function attachUpdatedLocalSession(
+  response: NextResponse,
+  user: NonNullable<Awaited<ReturnType<typeof getActiveUser>>>,
+  updates: { full_name?: string; locale?: "en" | "ar" },
+) {
+  const cookieStore = await cookies();
+  if (cookieStore.get(SESSION_COOKIE)?.value) {
+    response.cookies.set(
+      SESSION_COOKIE,
+      createSessionToken(updatedLocalUser(user, updates)),
+      SESSION_COOKIE_OPTIONS,
+    );
+  }
+  return response;
+}
+
 export async function GET() {
   const user = await getActiveUser();
   if (!user) {
@@ -29,7 +61,10 @@ export async function GET() {
   const admin = tryAdminClient();
   if (!admin) {
     return NextResponse.json({
-      profile: { full_name: user.fullName, locale: "en" },
+      profile: {
+        full_name: user.fullName,
+        locale: user.locale ?? null,
+      },
       stall: null,
     });
   }
@@ -69,7 +104,12 @@ export async function GET() {
   return NextResponse.json({
     profile: {
       full_name: profile?.full_name ?? user.fullName,
-      locale: profile?.locale === "ar" ? "ar" : "en",
+      locale:
+        profile?.locale === "ar"
+          ? "ar"
+          : profile?.locale === "en"
+            ? "en"
+            : user.locale ?? null,
     },
     stall,
   });
@@ -97,6 +137,16 @@ export async function PATCH(request: Request) {
 
   const admin = tryAdminClient();
   if (!admin) {
+    if (user.authMethod !== "supabase") {
+      const localResponse = NextResponse.json({
+        ok: true,
+        profile: {
+          full_name: body.full_name ?? user.fullName,
+          locale: body.locale ?? user.locale ?? null,
+        },
+      });
+      return attachUpdatedLocalSession(localResponse, user, body);
+    }
     return NextResponse.json(
       { error: "settings_unavailable" },
       { status: 503 },
@@ -121,37 +171,34 @@ export async function PATCH(request: Request) {
     );
   }
 
-  // A signed local OTP session uses its own profile snapshot for the navbar.
-  // Refresh that signed cookie when the editable display name changes.
-  const response = NextResponse.json({
-    ok: true,
-    profile: {
-      full_name: profile?.full_name ?? body.full_name ?? user.fullName,
-      locale: profile?.locale === "ar" ? "ar" : body.locale ?? "en",
-    },
-  });
-
-  if (body.full_name !== undefined) {
-    const cookieStore = await cookies();
-    if (cookieStore.get(SESSION_COOKIE)?.value) {
-      response.cookies.set(
-        SESSION_COOKIE,
-        createSessionToken({
-          ...user,
-          fullName: body.full_name,
-        }),
-        SESSION_COOKIE_OPTIONS,
-      );
-    }
+  if (!profile && user.authMethod !== "supabase") {
+    // Email-OTP/admin cookie sessions may not have an auth-backed profile row.
+    // Their signed session can still retain the edits without creating a row
+    // or changing the account's role.
+    const localResponse = NextResponse.json({
+      ok: true,
+      profile: {
+        full_name: body.full_name ?? user.fullName,
+        locale: body.locale ?? user.locale ?? null,
+      },
+    });
+    return attachUpdatedLocalSession(localResponse, user, body);
   }
 
   if (!profile) {
-    // Never create a profile or alter roles from this endpoint.
     return NextResponse.json(
       { error: "profile_not_found" },
       { status: 404 },
     );
   }
 
-  return response;
+  const response = NextResponse.json({
+    ok: true,
+    profile: {
+      full_name: profile.full_name ?? user.fullName,
+      locale: profile.locale === "ar" ? "ar" : "en",
+    },
+  });
+
+  return attachUpdatedLocalSession(response, user, body);
 }
