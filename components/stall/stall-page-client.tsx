@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { MenuBoard } from "@/components/board/menu-board";
 import { BoardActions } from "@/components/board/board-actions";
 import { ReservePanel } from "@/components/escrow/reserve-panel";
+import { CatchSellerReviews } from "@/components/reviews/catch-seller-reviews";
 import { AlertCountdown } from "@/components/countdown";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { mapsDirUrl } from "@/lib/market-shared";
@@ -114,21 +115,7 @@ export function StallPageClient({
           <ul className="divide-y divide-line border-y border-line">
             {catches.map((c) => (
               <li key={c.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-2 py-4">
-                <span className="text-base font-semibold text-gulf">
-                  {lang === "en" ? c.species_en : c.species_ar}
-                </span>
-                {c.is_vip && (
-                  <span className="label-mono bg-terracotta px-1.5 py-0.5 text-[10px] text-white">
-                    VIP
-                  </span>
-                )}
-                <span className="label-mono ms-auto text-gulf/60" dir="ltr">
-                  {c.quantity_kg.toFixed(1)} kg · {c.grade}
-                </span>
-                <span className="font-mono text-base text-gulf" dir="ltr">
-                  {c.price_per_kg_aed.toFixed(2)}{" "}
-                  <span className="text-gulf/50">{t.market.drawer.perKg}</span>
-                </span>
+                <CatchSellerReviews lot={c} stall={stall} />
                 <Link
                   href={`/recipes?fish=${encodeURIComponent(c.species_en)}`}
                   className="label-mono text-terracotta underline-offset-4 hover:underline"
