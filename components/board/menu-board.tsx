@@ -179,7 +179,7 @@ export function MenuBoard({
               viewBox={`0 0 ${qr.size} ${qr.size}`}
               role="img"
               aria-label={`QR code linking to ${stall.code}`}
-              className="border border-line bg-white p-1"
+              className="qr-code-surface border border-line bg-white p-1"
             >
               {Array.from({ length: qr.size }, (_, y) =>
                 Array.from({ length: qr.size }, (_, x) =>
