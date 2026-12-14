@@ -119,12 +119,12 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-limestone">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-3" aria-label="MADA مدى">
+        <Link href="/" className="flex items-center gap-3" aria-label="BAHRI.AI">
           <span className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-gulf font-arabic text-lg leading-none text-limestone">
-            مدى
+            B
           </span>
           <span className="hidden flex-col leading-tight sm:flex">
-            <span className="font-display text-xl text-gulf">MADA</span>
+            <span className="font-display text-xl text-gulf">BAHRI.AI</span>
             <span className="label-mono text-[10px] text-gulf/60">
               AL MIRFA PORT
             </span>
