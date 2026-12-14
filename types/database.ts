@@ -133,6 +133,16 @@ export type VipNotification = {
   created_at: string;
 };
 
+export type VendorReview = {
+  id: string;
+  stall_id: string;
+  buyer_id: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -146,6 +156,12 @@ export interface Database {
         Row: Stall;
         Insert: Partial<Stall>;
         Update: Partial<Stall>;
+        Relationships: [];
+      };
+      vendor_reviews: {
+        Row: VendorReview;
+        Insert: Partial<VendorReview>;
+        Update: Partial<VendorReview>;
         Relationships: [];
       };
       catches: {
