@@ -40,6 +40,28 @@ export async function GET(request: Request) {
       return NextResponse.json({ code: "stall_not_found" }, { status: 404 });
     }
 
+    // Seller identity is independent of the reviews table, so it remains
+    // visible even before the optional review migration is applied.
+    let sellerName: string | null = null;
+    if (stall.vendor_id) {
+      const { data: sellerProfile, error: sellerError } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", stall.vendor_id)
+        .maybeSingle();
+      if (sellerError) {
+        console.error("[reviews] Could not load seller name:", sellerError.message);
+      } else {
+        sellerName = sellerProfile?.full_name?.trim() || null;
+      }
+    }
+
+    const sellerDetails = {
+      sellerName,
+      stallNameEn: stall.name_en,
+      stallNameAr: stall.name_ar,
+    };
+
     const { data: rows, error: reviewsError, count } = await supabase
       .from("vendor_reviews")
       .select("id,buyer_id,rating,comment,created_at", { count: "exact" })
@@ -49,31 +71,29 @@ export async function GET(request: Request) {
 
     if (reviewsError) {
       console.error("[reviews] Could not load seller review summary:", reviewsError.message);
-      return NextResponse.json(
-        { code: "reviews_unavailable" },
-        { status: 503 },
-      );
+      return NextResponse.json({
+        ...sellerDetails,
+        reviewStorageReady: false,
+        averageRating: 0,
+        reviewCount: 0,
+        reviews: [],
+      });
     }
 
     const reviewRows = rows ?? [];
-    const profileIds = [
-      ...new Set(
-        [stall.vendor_id, ...reviewRows.map((review) => review.buyer_id)]
-          .filter((id): id is string => Boolean(id)),
-      ),
-    ];
+    const reviewerIds = [...new Set(reviewRows.map((review) => review.buyer_id))];
+    let namesByBuyer = new Map<string, string | null>();
 
-    let namesByProfile = new Map<string, string | null>();
-    if (profileIds.length > 0) {
+    if (reviewerIds.length > 0) {
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
         .select("id,full_name")
-        .in("id", profileIds);
+        .in("id", reviewerIds);
 
       if (profilesError) {
-        console.error("[reviews] Could not load seller/reviewer names:", profilesError.message);
+        console.error("[reviews] Could not load reviewer names:", profilesError.message);
       } else {
-        namesByProfile = new Map(
+        namesByBuyer = new Map(
           (profiles ?? []).map((profile) => [profile.id, profile.full_name]),
         );
       }
@@ -89,19 +109,15 @@ export async function GET(request: Request) {
       : 0;
 
     return NextResponse.json({
+      ...sellerDetails,
       reviewStorageReady: true,
-      sellerName: stall.vendor_id
-        ? namesByProfile.get(stall.vendor_id)?.trim() || null
-        : null,
-      stallNameEn: stall.name_en,
-      stallNameAr: stall.name_ar,
       averageRating,
       reviewCount: count ?? reviewRows.length,
       reviews: reviewRows.slice(0, 3).map((review) => ({
         id: review.id,
         rating: review.rating,
         comment: review.comment,
-        buyerName: namesByProfile.get(review.buyer_id)?.trim() || null,
+        buyerName: namesByBuyer.get(review.buyer_id)?.trim() || null,
         createdAt: review.created_at,
       })),
     });
