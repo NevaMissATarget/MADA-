@@ -31,6 +31,7 @@ export function applyResolvedTheme(theme: ResolvedTheme): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
+  window.dispatchEvent(new CustomEvent("mada:theme-changed", { detail: theme }));
 }
 
 export function applyThemePreference(
