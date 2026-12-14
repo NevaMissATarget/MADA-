@@ -63,9 +63,12 @@ export default async function VendorPage() {
   // Non-admin vendors use an explicit public/owner-safe column list. Their
   // private VIP contact list is fetched separately by owner ID via the
   // server-only service client, never exposed to other signed-in users.
-  const stallColumns = activeUser.role === "super_admin"
-    ? "*"
-    : "id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at";
+  const stallsQuery = activeUser.role === "super_admin"
+    ? db.from("stalls").select("*").order("code", { ascending: true })
+    : db
+        .from("stalls")
+        .select("id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at")
+        .order("code", { ascending: true });
 
   const [
     { data: stalls },
@@ -73,7 +76,7 @@ export default async function VendorPage() {
     { data: lotReservations },
     { data: ownedPrivateStalls },
   ] = await Promise.all([
-    db.from("stalls").select(stallColumns).order("code", { ascending: true }),
+    stallsQuery,
     db
       .from("catches")
       .select("*")
@@ -88,8 +91,8 @@ export default async function VendorPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const privateContactsByStall = new Map(
-    (ownedPrivateStalls ?? []).map((row) => [row.id, row.vip_contacts]),
+  const privateContactsByStall = new Map<string, string | null>(
+    (ownedPrivateStalls ?? []).map((row) => [row.id, row.vip_contacts] as const),
   );
 
   return (
