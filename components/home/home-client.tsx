@@ -40,7 +40,7 @@ export function HomePage({
       title: t.nav.vendor,
       body:
         lang === "en"
-          ? "Fishermen drop a quick voice note in Arabic, Urdu, or Malayalam—MADA translates it into bilingual menu boards and QR posters."
+          ? "Fishermen drop a quick voice note in Arabic, Urdu, or Malayalam—BAHRI.AI translates it into bilingual menu boards and QR posters."
           : "يسجّل الصياد ملاحظة صوتية بالعربية أو الأردية أو المالايالامية وتتحول فوراً إلى قائمة ثنائية اللغة مع رمز QR.",
       href: "/vendor",
     },
@@ -135,7 +135,7 @@ export function HomePage({
         <HarborMap initial={initial} />
       </section>
 
-      {/* ── How MADA Works (4 Clean Cards) ───────────────────────────── */}
+      {/* ── How BAHRI.AI Works (4 Clean Cards) ───────────────────────────── */}
       <section id="heritage" className="border-b border-line">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
           <p className="label-mono text-gulf/50">{t.pillars.kicker}</p>
