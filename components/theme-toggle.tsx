@@ -1,52 +1,45 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-type Theme = "light" | "dark";
-const THEME_STORAGE_KEY = "mada.theme";
-
-function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  root.dataset.theme = theme;
-  root.style.colorScheme = theme;
-}
+import {
+  applyResolvedTheme,
+  applyThemePreference,
+  getStoredThemePreference,
+  resolveThemePreference,
+  type ResolvedTheme,
+} from "@/lib/theme";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<ResolvedTheme>("light");
 
   useEffect(() => {
-    const root = document.documentElement;
-    const initialTheme: Theme = root.dataset.theme === "dark" ? "dark" : "light";
-    setTheme(initialTheme);
-
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleSystemThemeChange = (event: MediaQueryListEvent) => {
-      try {
-        if (window.localStorage.getItem(THEME_STORAGE_KEY)) return;
-      } catch {
-        // Continue using the in-memory preference if storage is unavailable.
-      }
-      const nextTheme: Theme = event.matches ? "dark" : "light";
-      applyTheme(nextTheme);
-      setTheme(nextTheme);
+
+    const syncTheme = (systemPrefersDark = media.matches) => {
+      const preference = getStoredThemePreference();
+      const resolved = resolveThemePreference(preference, systemPrefersDark);
+      applyResolvedTheme(resolved);
+      setTheme(resolved);
     };
 
-    media.addEventListener("change", handleSystemThemeChange);
-    return () => media.removeEventListener("change", handleSystemThemeChange);
+    syncTheme();
+    const handleSystemChange = (event: MediaQueryListEvent) => {
+      if (getStoredThemePreference() === "system") {
+        syncTheme(event.matches);
+      }
+    };
+
+    media.addEventListener("change", handleSystemChange);
+    return () => media.removeEventListener("change", handleSystemChange);
   }, []);
 
   function toggleTheme() {
-    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
-    applyTheme(nextTheme);
-    setTheme(nextTheme);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // The selected theme still applies for this visit if storage is blocked.
-    }
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(applyThemePreference(next));
   }
 
-  const nextLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const nextLabel =
+    theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
     <button
