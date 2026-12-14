@@ -26,11 +26,11 @@ const GOOGLE_FONTS_HREF =
 
 export const metadata: Metadata = {
   title: {
-    default: "MADA مدى — Al Mirfa Port Smart Community & Heritage Hub",
-    template: "%s · MADA مدى",
+    default: "BAHRI.AI — Al Mirfa Port Smart Community & Heritage Hub",
+    template: "%s · BAHRI.AI",
   },
   description:
-    "MADA (مدى) connects the Al Mirfa fish market — live catch boards, VIP majlis reservations and a transparent Red Crescent ledger — in Arabic and English. Tadweer Hackathon, Track 2: Community.",
+    "BAHRI.AI connects the Al Mirfa fish market — live catch boards, VIP majlis reservations and a transparent Red Crescent ledger — in Arabic and English. Tadweer Hackathon, Track 2: Community.",
 };
 
 /*
