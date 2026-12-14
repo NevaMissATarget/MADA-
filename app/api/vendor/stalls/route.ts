@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       hours_ar: body.hours_ar || "06:00–14:00 · السبت–الخميس",
       vip_alert_active: false,
     })
-    .select()
+    .select("id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_contacts,vip_alert_active,vip_alert_at,services,created_at,updated_at")
     .single();
 
   if (error) {
