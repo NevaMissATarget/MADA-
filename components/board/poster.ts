@@ -109,7 +109,7 @@ export async function drawPoster(
   ctx.fillStyle = GULF;
   ctx.fillRect(M, M, W - 2 * M, 340);
 
-  monoText(ctx, "MADA · مدى", M + 40, M + 64, 26, LIMESTONE);
+  monoText(ctx, "BAHRI.AI", M + 40, M + 64, 26, LIMESTONE);
   monoText(ctx, stall.code, W - M - 40, M + 64, 26, LIMESTONE, "right");
 
   const statusText =
@@ -281,7 +281,7 @@ export async function downloadPoster(
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `mada-board-${stall.code}.png`;
+    a.download = `bahri-ai-board-${stall.code}.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
