@@ -31,11 +31,11 @@ function alertMessage(input: {
   if (input.lang === "ar") {
     return `تنبيه VIP من ${input.stallName} (${input.stallCode}): وصل ${input.speciesAr} بسعر ${input.price.toFixed(
       2,
-    )} درهم/كغ. نافذة الأولوية ${PICKUP_WINDOW_MINUTES} دقيقة — الحجز عبر MADA.`;
+    )} درهم/كغ. نافذة الأولوية ${PICKUP_WINDOW_MINUTES} دقيقة — الحجز عبر BAHRI.AI.`;
   }
   return `VIP ALERT from ${input.stallName} (${input.stallCode}): ${input.speciesEn} just landed at ${input.price.toFixed(
     2,
-  )} AED/kg. Priority window ${PICKUP_WINDOW_MINUTES} minutes — reserve via MADA.`;
+  )} AED/kg. Priority window ${PICKUP_WINDOW_MINUTES} minutes — reserve via BAHRI.AI.`;
 }
 
 export async function POST(request: Request) {
