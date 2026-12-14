@@ -69,3 +69,70 @@ export async function POST(request: Request) {
   }
   return NextResponse.json({ stall: data });
 }
+
+
+const UpdateVendorStallSchema = z.object({
+  id: z.string().uuid(),
+  name_en: z.string().trim().min(2).max(120),
+  name_ar: z.string().trim().min(1).max(120),
+  hours_en: z.string().trim().max(80),
+  hours_ar: z.string().trim().max(80),
+  phone: z.string().trim().max(32).nullable(),
+  maps_url: z
+    .string()
+    .trim()
+    .max(2048)
+    .refine(isGoogleMapsUrl, "A valid Google Maps URL is required")
+    .nullable(),
+});
+
+export async function PATCH(request: Request) {
+  const user = await getActiveUser();
+  if (!user || user.role !== "vendor") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const admin = tryAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "supabase_not_configured" },
+      { status: 503 },
+    );
+  }
+
+  let body: z.infer<typeof UpdateVendorStallSchema>;
+  try {
+    body = UpdateVendorStallSchema.parse(await request.json());
+  } catch (err) {
+    const message =
+      err instanceof z.ZodError
+        ? err.issues.map((issue) => issue.message).join(", ")
+        : "Invalid payload";
+    return NextResponse.json(
+      { error: "bad_request", message },
+      { status: 400 },
+    );
+  }
+
+  const { id, ...updates } = body;
+  const { data, error } = await admin
+    .from("stalls")
+    .update(updates)
+    .eq("id", id)
+    .eq("vendor_id", user.id)
+    .select("id,code,name_en,name_ar,hours_en,hours_ar,phone,maps_url")
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json(
+      { error: "stall_update_failed" },
+      { status: 500 },
+    );
+  }
+  if (!data) {
+    // Same response for a missing stall and a stall owned by somebody else.
+    return NextResponse.json({ error: "stall_not_found" }, { status: 404 });
+  }
+
+  return NextResponse.json({ stall: data });
+}
