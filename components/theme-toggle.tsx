@@ -29,8 +29,16 @@ export function ThemeToggle() {
       }
     };
 
+    const handleThemeChanged = () => {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    };
+
     media.addEventListener("change", handleSystemChange);
-    return () => media.removeEventListener("change", handleSystemChange);
+    window.addEventListener("mada:theme-changed", handleThemeChanged);
+    return () => {
+      media.removeEventListener("change", handleSystemChange);
+      window.removeEventListener("mada:theme-changed", handleThemeChanged);
+    };
   }, []);
 
   function toggleTheme() {
