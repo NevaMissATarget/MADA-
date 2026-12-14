@@ -26,6 +26,8 @@ export function Navbar() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeUser, setActiveUser] = useState<ActiveUser | null>(null);
+  const [switchingRole, setSwitchingRole] = useState(false);
+  const [roleSwitchError, setRoleSwitchError] = useState(false);
 
   const refreshSession = useCallback(async () => {
     try {
@@ -101,6 +103,37 @@ export function Navbar() {
     router.refresh();
   }
 
+  async function handleSwitchRole() {
+    if (
+      !activeUser ||
+      (activeUser.role !== "buyer" && activeUser.role !== "vendor") ||
+      switchingRole
+    ) return;
+
+    const nextRole = activeUser.role === "vendor" ? "buyer" : "vendor";
+    setSwitchingRole(true);
+    setRoleSwitchError(false);
+    try {
+      const response = await fetch("/api/account/switch-role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      if (!response.ok) {
+        setRoleSwitchError(true);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+      setMenuOpen(false);
+      router.push(nextRole === "vendor" ? "/vendor" : "/");
+      router.refresh();
+    } catch {
+      setRoleSwitchError(true);
+    } finally {
+      setSwitchingRole(false);
+    }
+  }
+
   async function handleSignOut() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     if (isSupabaseConfigured) {
@@ -159,6 +192,11 @@ export function Navbar() {
           <LanguageToggle />
           <ThemeToggle />
 
+          {roleSwitchError && (
+            <span role="status" className="hidden text-xs text-terracotta sm:inline">
+              {lang === "ar" ? "تعذر تبديل نوع الحساب." : "Could not switch account type."}
+            </span>
+          )}
           {activeUser ? (
             <div className="hidden items-center gap-2 sm:flex">
               {activeUser.role === "super_admin" && (
@@ -168,6 +206,20 @@ export function Navbar() {
                   className="btn btn-ghost btn-sm whitespace-nowrap"
                 >
                   {activeUser.viewMode === "vendor" ? "Guest view" : "Vendor view"}
+                </button>
+              )}
+              {activeUser.role !== "super_admin" && (
+                <button
+                  type="button"
+                  onClick={() => void handleSwitchRole()}
+                  disabled={switchingRole}
+                  className="btn btn-ghost btn-sm whitespace-nowrap"
+                >
+                  {switchingRole
+                    ? lang === "ar" ? "جارٍ التبديل…" : "Switching…"
+                    : activeUser.role === "vendor"
+                      ? lang === "ar" ? "التبديل إلى مشتري" : "Switch to buyer"
+                      : lang === "ar" ? "التبديل إلى بائع" : "Switch to vendor"}
                 </button>
               )}
               <Link href="/settings" className="btn btn-ghost btn-sm whitespace-nowrap">
@@ -255,6 +307,20 @@ export function Navbar() {
                       className="btn btn-ghost text-xs"
                     >
                       {activeUser.viewMode === "vendor" ? "Guest view" : "Vendor view"}
+                    </button>
+                  )}
+                  {activeUser.role !== "super_admin" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSwitchRole()}
+                      disabled={switchingRole}
+                      className="btn btn-ghost text-xs"
+                    >
+                      {switchingRole
+                        ? lang === "ar" ? "جارٍ التبديل…" : "Switching…"
+                        : activeUser.role === "vendor"
+                          ? lang === "ar" ? "التبديل إلى مشتري" : "Switch to buyer"
+                          : lang === "ar" ? "التبديل إلى بائع" : "Switch to vendor"}
                     </button>
                   )}
                   <button
