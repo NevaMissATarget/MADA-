@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./polish.css";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
