@@ -169,6 +169,11 @@ create table if not exists public.stalls (
   updated_at       timestamptz not null default now()
 );
 
+-- The selected stall destination is public to buyers; only authenticated
+-- stall owners may change it through the existing owner-scoped UPDATE policy.
+grant select (maps_url) on public.stalls to anon, authenticated;
+grant update (maps_url) on public.stalls to authenticated;
+
 create index if not exists stalls_vendor_idx on public.stalls (vendor_id);
 create index if not exists stalls_status_idx on public.stalls (status);
 
