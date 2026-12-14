@@ -2,7 +2,7 @@ import { OpenAI } from "openai";
 
 /**
  * Unified server-side AI chat helper.
- * Supports free-tier providers in priority order so MADA never depends on a
+ * Supports free-tier providers in priority order so BAHRI.AI never depends on a
  * single API vendor:
  *   1. GEMINI_API_KEY (Google AI Studio — free tier, gemini-2.5-flash)
  *   2. GROQ_API_KEY   (Groq — free tier, llama-3.3-70b-versatile)
