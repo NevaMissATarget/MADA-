@@ -37,8 +37,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>("en");
   const userChangedLanguage = useRef(false);
 
-  // Local storage prevents a first-paint flash; the profile preference is
-  // authoritative for a signed-in user and is loaded once after hydration.
+  // Local storage prevents a first-paint flash. Once authenticated, the
+  // signed-in profile preference takes priority. Re-read it whenever the
+  // existing auth event fires so a second user on this browser gets their own
+  // language instead of inheriting the previous account's local preference.
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
@@ -48,15 +50,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
 
     let cancelled = false;
-    void fetch("/api/settings", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return (await response.json()) as {
+    const loadProfileLanguage = async () => {
+      try {
+        const response = await fetch("/api/settings", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = (await response.json()) as {
           profile?: { locale?: Language };
         };
-      })
-      .then((data) => {
-        const preferred = data?.profile?.locale;
+        const preferred = data.profile?.locale;
         if (
           !cancelled &&
           !userChangedLanguage.current &&
@@ -69,13 +70,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
             // The in-memory language still applies.
           }
         }
-      })
-      .catch(() => {
+      } catch {
         // Guests or temporarily offline users keep their local preference.
-      });
+      }
+    };
+
+    const handleAuthChanged = () => {
+      userChangedLanguage.current = false;
+      void loadProfileLanguage();
+    };
+
+    void loadProfileLanguage();
+    window.addEventListener("mada:auth-changed", handleAuthChanged);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("mada:auth-changed", handleAuthChanged);
     };
   }, []);
 
