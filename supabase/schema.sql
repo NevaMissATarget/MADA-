@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════════════
--- MADA (مدى) — Al Mirfa Port Smart Community & Heritage Hub
+-- BAHRI.AI — Al Mirfa Port Smart Community & Heritage Hub
 -- Complete schema: tables, Row-Level Security, triggers and seed data.
 --
 -- How to run: Supabase Dashboard → SQL Editor → paste this file → Run.
@@ -600,7 +600,7 @@ from (values
    'Hamour',
    'RC-2026-00042',
    now() - interval '3 days',
-   'Donated by a Mirfa Central Fish Trading vendor via the MADA hub — 40 kg fresh hamour.'::text),
+   'Donated by a Mirfa Central Fish Trading vendor via the BAHRI.AI hub — 40 kg fresh hamour.'::text),
   ('distribution'::public.ledger_entry_type,
    null::text,
    'Family programme — Al Mirfa district (Sector 3)',
