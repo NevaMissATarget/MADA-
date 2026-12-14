@@ -54,6 +54,7 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
   const [savingAccount, setSavingAccount] = useState(false);
   const [savingStall, setSavingStall] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
+  const [showRoleSwitchDialog, setShowRoleSwitchDialog] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -72,6 +73,14 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           switchToVendor: "التبديل إلى بائع",
           switchingRole: "جارٍ تبديل نوع الحساب…",
           roleSwitchFailed: "تعذر تبديل نوع الحساب. حاول مرة أخرى.",
+          switchRoleHeading: "تبديل نوع الحساب",
+          switchRoleHelp: "يمكنك استخدام حسابك كمشتري أو كبائع. سيتم حفظ اختيارك ويمكنك التبديل مرة أخرى من الإعدادات.",
+          switchRoleWarningTitle: "تأكيد تبديل نوع الحساب",
+          switchRoleWarningBuyerToVendor: "سيتم تغيير دور حسابك إلى بائع، وستنتقل إلى لوحة البائع. قد تحتاج إلى إعداد أو ربط بساط قبل استخدام أدوات البائع.",
+          switchRoleWarningVendorToBuyer: "سيتم تغيير دور حسابك إلى مشتري، وستعود إلى تجربة السوق. ستتوقف أدوات البائع عن الظهور إلى أن تبدّل دورك مرة أخرى.",
+          confirmSwitchRole: "تأكيد التبديل",
+          cancelSwitchRole: "إلغاء",
+
           buyer: "مشتري / زائر",
           vendor: "بائع",
           admin: "مدير",
@@ -122,6 +131,14 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           switchToVendor: "Switch to vendor",
           switchingRole: "Switching account type…",
           roleSwitchFailed: "Could not switch account type. Please try again.",
+          switchRoleHeading: "Switch account type",
+          switchRoleHelp: "Use this account as a buyer or a vendor. Your choice is saved, and you can switch back here at any time.",
+          switchRoleWarningTitle: "Confirm account switch",
+          switchRoleWarningBuyerToVendor: "Your account role will change to Vendor and you’ll be taken to the vendor hub. You may need to set up or connect a stall before using vendor tools.",
+          switchRoleWarningVendorToBuyer: "Your account role will change to Buyer and you’ll return to the market experience. Vendor tools will be unavailable until you switch back.",
+          confirmSwitchRole: "Confirm switch",
+          cancelSwitchRole: "Cancel",
+
           buyer: "Buyer / Visitor",
           vendor: "Vendor",
           admin: "Admin",
@@ -301,6 +318,7 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
         body: JSON.stringify({ role: nextRole }),
       });
       if (!response.ok) throw new Error("role_switch_failed");
+      setShowRoleSwitchDialog(false);
       window.dispatchEvent(new CustomEvent("mada:auth-changed"));
       router.push(nextRole === "vendor" ? "/vendor" : "/");
       router.refresh();
@@ -390,27 +408,13 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
               </div>
               <div>
                 <label className="label" htmlFor="settings-role">{copy.role}</label>
-                <input
+                <div
                   id="settings-role"
-                  className="input opacity-75"
-                  value={roleLabel}
-                  readOnly
-                  aria-readonly="true"
-                />
-                {user.role !== "super_admin" && (
-                  <button
-                    type="button"
-                    onClick={() => void switchRole()}
-                    disabled={switchingRole || loading}
-                    className="btn btn-ghost btn-sm mt-2"
-                  >
-                    {switchingRole
-                      ? copy.switchingRole
-                      : user.role === "vendor"
-                        ? copy.switchToBuyer
-                        : copy.switchToVendor}
-                  </button>
-                )}
+                  className="input flex items-center opacity-75"
+                  aria-label={copy.role}
+                >
+                  {roleLabel}
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -422,6 +426,23 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
               </Link>
             </div>
           </form>
+
+          {user.role !== "super_admin" && (
+            <div className="mt-5 flex flex-col gap-4 rounded-[2px] border border-line bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-xl">
+                <h3 className="text-sm font-semibold text-gulf">{copy.switchRoleHeading}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-gulf/65">{copy.switchRoleHelp}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRoleSwitchDialog(true)}
+                disabled={switchingRole || loading}
+                className="btn btn-ghost shrink-0 border-gulf text-gulf hover:border-terracotta"
+              >
+                {user.role === "vendor" ? copy.switchToBuyer : copy.switchToVendor}
+              </button>
+            </div>
+          )}
         </section>
 
         <section className="card p-5 sm:p-6">
@@ -607,6 +628,60 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           </button>
         </div>
       </div>
+
+      {showRoleSwitchDialog && user.role !== "super_admin" && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4"
+          onClick={() => {
+            if (!switchingRole) setShowRoleSwitchDialog(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="role-switch-dialog-title"
+            aria-describedby="role-switch-dialog-description"
+            dir={lang === "ar" ? "rtl" : "ltr"}
+            className="card w-full max-w-md border border-line p-5 shadow-2xl sm:p-6"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="label-mono text-terracotta">
+              {lang === "ar" ? "تنبيه · تغيير صلاحيات الحساب" : "NOTICE · ACCOUNT PERMISSIONS"}
+            </p>
+            <h2 id="role-switch-dialog-title" className="mt-2 font-display text-2xl text-gulf">
+              {copy.switchRoleWarningTitle}
+            </h2>
+            <p id="role-switch-dialog-description" className="mt-3 text-sm leading-relaxed text-gulf/70">
+              {user.role === "buyer"
+                ? copy.switchRoleWarningBuyerToVendor
+                : copy.switchRoleWarningVendorToBuyer}
+            </p>
+            <div className="mt-5 rounded-[2px] border border-terracotta/40 bg-terracotta/10 px-3 py-2 text-xs leading-relaxed text-gulf/75">
+              {lang === "ar"
+                ? "سيتم حفظ الدور الجديد على حسابك. يمكنك الرجوع وتبديله لاحقًا من الإعدادات."
+                : "Your new role will be saved to your account. You can change it again later in Settings."}
+            </div>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowRoleSwitchDialog(false)}
+                disabled={switchingRole}
+                className="btn btn-ghost"
+              >
+                {copy.cancelSwitchRole}
+              </button>
+              <button
+                type="button"
+                onClick={() => void switchRole()}
+                disabled={switchingRole}
+                className="btn btn-primary"
+              >
+                {switchingRole ? copy.switchingRole : copy.confirmSwitchRole}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
