@@ -41,7 +41,7 @@ export const RecipeSetSchema = z.object({
 export type RecipeColumn = z.infer<typeof RecipeColumnSchema>;
 export type RecipeSet = z.infer<typeof RecipeSetSchema>;
 
-export const RECIPES_SYSTEM_PROMPT = `You are MADA's recipe studio for the Al Mirfa Fish Market.
+export const RECIPES_SYSTEM_PROMPT = `You are BAHRI.AI's recipe studio for the Al Mirfa Fish Market.
 Given a fish species (and optionally a free-text search query), return EXACTLY a JSON object — no prose, no markdown fences:
 {
   "fish_en": "canonical English species name",
