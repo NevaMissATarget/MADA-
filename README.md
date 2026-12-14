@@ -1,9 +1,9 @@
-# MADA (مدى) — Al Mirfa Port Smart Community & Heritage Hub
+# BAHRI.AI — Al Mirfa Port Smart Community & Heritage Hub
 
 **Tadweer Hackathon — Track 2: Community**
 Next.js (App Router, TypeScript) + Tailwind CSS v4 + Supabase.
 
-MADA connects the Al Mirfa fish market — live catch boards, VIP majlis
+BAHRI.AI connects the Al Mirfa fish market — live catch boards, VIP majlis
 reservations and a transparent Red Crescent ledger — in **Arabic and English**.
 
 ---
