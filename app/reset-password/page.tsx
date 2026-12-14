@@ -61,8 +61,8 @@ export default function ResetPasswordPage() {
       title={lang === "en" ? "Set New Password" : "تعيين كلمة مرور جديدة"}
       lede={
         lang === "en"
-          ? "Choose a new password for your MADA account."
-          : "اختر كلمة مرور جديدة لحسابك في مدى."
+          ? "Choose a new password for your BAHRI.AI account."
+          : "اختر كلمة مرور جديدة لحسابك في BAHRI.AI."
       }
       aside={
         <p>
