@@ -53,6 +53,7 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
   const [loading, setLoading] = useState(true);
   const [savingAccount, setSavingAccount] = useState(false);
   const [savingStall, setSavingStall] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -67,6 +68,10 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           displayName: "الاسم المعروض",
           email: "البريد الإلكتروني",
           role: "نوع الحساب",
+          switchToBuyer: "التبديل إلى مشتري",
+          switchToVendor: "التبديل إلى بائع",
+          switchingRole: "جارٍ تبديل نوع الحساب…",
+          roleSwitchFailed: "تعذر تبديل نوع الحساب. حاول مرة أخرى.",
           buyer: "مشتري / زائر",
           vendor: "بائع",
           admin: "مدير",
@@ -113,6 +118,10 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           displayName: "Display name",
           email: "Email address",
           role: "Account role",
+          switchToBuyer: "Switch to buyer",
+          switchToVendor: "Switch to vendor",
+          switchingRole: "Switching account type…",
+          roleSwitchFailed: "Could not switch account type. Please try again.",
           buyer: "Buyer / Visitor",
           vendor: "Vendor",
           admin: "Admin",
@@ -280,6 +289,29 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
     }
   }
 
+  async function switchRole() {
+    if (user.role === "super_admin" || switchingRole) return;
+    const nextRole = user.role === "vendor" ? "buyer" : "vendor";
+    setSwitchingRole(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/account/switch-role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      if (!response.ok) throw new Error("role_switch_failed");
+      window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+      router.push(nextRole === "vendor" ? "/vendor" : "/");
+      router.refresh();
+    } catch {
+      setNotice(copy.roleSwitchFailed);
+      setNoticeIsError(true);
+    } finally {
+      setSwitchingRole(false);
+    }
+  }
+
   async function signOut() {
     setSigningOut(true);
     try {
@@ -365,6 +397,20 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
                   readOnly
                   aria-readonly="true"
                 />
+                {user.role !== "super_admin" && (
+                  <button
+                    type="button"
+                    onClick={() => void switchRole()}
+                    disabled={switchingRole || loading}
+                    className="btn btn-ghost btn-sm mt-2"
+                  >
+                    {switchingRole
+                      ? copy.switchingRole
+                      : user.role === "vendor"
+                        ? copy.switchToBuyer
+                        : copy.switchToVendor}
+                  </button>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
