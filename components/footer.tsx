@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 export function Footer() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const year = 2026; // static — a footer year is a design constant, not live data
 
   return (
@@ -24,6 +25,12 @@ export function Footer() {
         <div className="text-sm text-gulf/70">
           <p className="label-mono mb-2 text-gulf/50">{t.footer.project}</p>
           <p>{t.footer.rights}</p>
+          <Link
+            href="/terms"
+            className="mt-3 inline-flex text-sm text-gulf/70 transition-colors hover:text-terracotta"
+          >
+            {lang === "ar" ? "شروط الاستخدام" : "Terms of Service"}
+          </Link>
         </div>
 
         <div className="md:text-end">
