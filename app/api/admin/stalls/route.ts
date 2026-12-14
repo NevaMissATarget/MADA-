@@ -6,6 +6,8 @@ import { isGoogleMapsUrl } from "@/lib/market-shared";
 
 export const runtime = "nodejs";
 
+const STALL_RESPONSE_COLUMNS = "id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at";
+
 const ServiceSchema = z.object({
   id: z.string().min(1).max(64),
   name_en: z.string().trim().min(1).max(80),
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
       hours_ar: body.hours_ar ?? "06:00–14:00 · يوميًا",
       services: body.services ?? [],
     })
-    .select("*")
+    .select(STALL_RESPONSE_COLUMNS)
     .single();
 
   if (error) {
@@ -127,7 +129,7 @@ export async function PATCH(request: Request) {
     .from("stalls")
     .update(payload)
     .eq("id", id)
-    .select("*")
+    .select(STALL_RESPONSE_COLUMNS)
     .single();
 
   if (error) {

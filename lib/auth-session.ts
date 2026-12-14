@@ -8,6 +8,7 @@ export interface ActiveUser {
   id: string;
   email: string;
   fullName: string;
+  locale?: "en" | "ar";
   role: SessionRole;
   authMethod: "supabase" | "otp" | "admin";
   viewMode?: "guest" | "vendor";
