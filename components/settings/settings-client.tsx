@@ -16,6 +16,7 @@ type SettingsUser = {
   fullName: string;
   email: string;
   role: "buyer" | "vendor" | "super_admin";
+  authMethod: "supabase" | "otp" | "admin";
 };
 
 type StallSettings = {
@@ -55,6 +56,9 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
   const [savingStall, setSavingStall] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
   const [showRoleSwitchDialog, setShowRoleSwitchDialog] = useState(false);
+  const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -80,6 +84,16 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           switchRoleWarningVendorToBuyer: "سيتم تغيير دور حسابك إلى مشتري، وستعود إلى تجربة السوق. ستتوقف أدوات البائع عن الظهور إلى أن تبدّل دورك مرة أخرى.",
           confirmSwitchRole: "تأكيد التبديل",
           cancelSwitchRole: "إلغاء",
+          deleteAccountTitle: "حذف الحساب",
+          deleteAccountHelp: "سيؤدي هذا إلى حذف حسابك وملفك الشخصي نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+          deleteAccountButton: "حذف حسابي",
+          deleteAccountConfirmTitle: "تأكيد حذف الحساب",
+          deleteAccountConfirmHelp: "سيتم حذف الحساب بشكل دائم. لن تتمكن من تسجيل الدخول به مرة أخرى.",
+          deleteAccountTypeLabel: "اكتب DELETE للتأكيد",
+          deleteAccountMismatch: "اكتب DELETE تمامًا للمتابعة.",
+          deleteAccountWorking: "جارٍ حذف الحساب…",
+          deleteAccountFailed: "تعذر حذف الحساب. إذا كنت قد حمّلت ملفات، فقد تحتاج إلى نقلها أو حذفها أولاً.",
+          deleteAccountSectionHelp: "هذا الخيار متاح للحسابات المسجلة عبر Supabase.",
 
           buyer: "مشتري / زائر",
           vendor: "بائع",
@@ -138,6 +152,16 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           switchRoleWarningVendorToBuyer: "Your account role will change to Buyer and you’ll return to the market experience. Vendor tools will be unavailable until you switch back.",
           confirmSwitchRole: "Confirm switch",
           cancelSwitchRole: "Cancel",
+          deleteAccountTitle: "Delete account",
+          deleteAccountHelp: "This permanently deletes your account and profile. This action cannot be undone.",
+          deleteAccountButton: "Delete my account",
+          deleteAccountConfirmTitle: "Confirm account deletion",
+          deleteAccountConfirmHelp: "Your account will be permanently deleted. You will not be able to sign in with it again.",
+          deleteAccountTypeLabel: "Type DELETE to confirm",
+          deleteAccountMismatch: "Type DELETE exactly to continue.",
+          deleteAccountWorking: "Deleting account…",
+          deleteAccountFailed: "Could not delete the account. If you uploaded files, they may need to be moved or removed first.",
+          deleteAccountSectionHelp: "This option is available for accounts registered through Supabase.",
 
           buyer: "Buyer / Visitor",
           vendor: "Vendor",
@@ -330,6 +354,38 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
     }
   }
 
+  async function deleteAccount() {
+    if (user.authMethod !== "supabase" || user.role === "super_admin" || deletingAccount) return;
+    if (deleteConfirmation !== "DELETE") {
+      setNotice(copy.deleteAccountMismatch);
+      setNoticeIsError(true);
+      return;
+    }
+    setDeletingAccount(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteConfirmation }),
+      });
+      const result = (await response.json()) as { error?: string; message?: string };
+      if (!response.ok) throw new Error(result.message ?? result.error ?? "account_delete_failed");
+      if (isSupabaseConfigured) {
+        const supabase = createClient();
+        await supabase.auth.signOut({ scope: "local" });
+      }
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setNotice(copy.deleteAccountFailed);
+      setNoticeIsError(true);
+      setDeletingAccount(false);
+    }
+  }
+
   async function signOut() {
     setSigningOut(true);
     try {
@@ -444,6 +500,21 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
             </div>
           )}
         </section>
+
+        {user.authMethod === "supabase" && user.role !== "super_admin" && (
+          <section className="card border border-terracotta/40 p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="font-display text-2xl text-terracotta">{copy.deleteAccountTitle}</h2>
+              <p className="mt-1 text-sm text-gulf/65">{copy.deleteAccountHelp}</p>
+              <p className="mt-2 text-xs text-gulf/55">{copy.deleteAccountSectionHelp}</p>
+            </div>
+            <button type="button" onClick={() => { setDeleteConfirmation(""); setShowDeleteAccountDialog(true); }}
+              disabled={loading || deletingAccount}
+              className="btn btn-ghost border-terracotta text-terracotta hover:border-terracotta">
+              {copy.deleteAccountButton}
+            </button>
+          </section>
+        )}
 
         <section className="card p-5 sm:p-6">
           <div className="mb-5">
@@ -677,6 +748,39 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
                 className="btn btn-primary"
               >
                 {switchingRole ? copy.switchingRole : copy.confirmSwitchRole}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {showDeleteAccountDialog && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4"
+          onClick={() => { if (!deletingAccount) setShowDeleteAccountDialog(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-account-dialog-title"
+            aria-describedby="delete-account-dialog-description" dir={lang === "ar" ? "rtl" : "ltr"}
+            className="card w-full max-w-md border border-terracotta p-5 shadow-2xl sm:p-6"
+            onClick={(event) => event.stopPropagation()}>
+            <p className="label-mono text-terracotta">
+              {lang === "ar" ? "إجراء نهائي · حذف البيانات" : "PERMANENT ACTION · DATA DELETION"}
+            </p>
+            <h2 id="delete-account-dialog-title" className="mt-2 font-display text-2xl text-terracotta">
+              {copy.deleteAccountConfirmTitle}
+            </h2>
+            <p id="delete-account-dialog-description" className="mt-3 text-sm leading-relaxed text-gulf/70">
+              {copy.deleteAccountConfirmHelp}
+            </p>
+            <label className="label mt-5 block" htmlFor="delete-account-confirmation">{copy.deleteAccountTypeLabel}</label>
+            <input id="delete-account-confirmation" className="input font-mono"
+              value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)}
+              autoComplete="off" spellCheck={false} dir="ltr" />
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button type="button" onClick={() => setShowDeleteAccountDialog(false)}
+                disabled={deletingAccount} className="btn btn-ghost">{copy.cancelSwitchRole}</button>
+              <button type="button" onClick={() => void deleteAccount()}
+                disabled={deletingAccount || deleteConfirmation !== "DELETE"}
+                className="btn btn-ghost border-terracotta text-terracotta hover:border-terracotta">
+                {deletingAccount ? copy.deleteAccountWorking : copy.deleteAccountButton}
               </button>
             </div>
           </section>

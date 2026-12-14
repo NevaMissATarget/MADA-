@@ -60,9 +60,13 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
       }
 
       if (!stallsError && !catchesError && stalls && catches) {
+        // A closed stall is taken off the public market, including its active catches.
+        const publicStalls = stalls.filter((stall) => stall.status !== "closed");
+        const publicStallIds = new Set(publicStalls.map((stall) => stall.id));
         return {
-          stalls: stalls.map((s) => normalizeStall({ ...s, vendor_id: null, vip_contacts: null } as Stall)),
-          catches: catches.map((c) => normalizeCatch(c as Catch)),
+          stalls: publicStalls.map((s) => normalizeStall({ ...s, vendor_id: null, vip_contacts: null } as Stall)),
+          catches: catches.filter((item) => publicStallIds.has(item.stall_id))
+            .map((item) => normalizeCatch(item as Catch)),
           source: "supabase",
         };
       }

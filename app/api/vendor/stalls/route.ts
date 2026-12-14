@@ -73,18 +73,18 @@ export async function POST(request: Request) {
 
 const UpdateVendorStallSchema = z.object({
   id: z.string().uuid(),
-  name_en: z.string().trim().min(2).max(120),
-  name_ar: z.string().trim().min(1).max(120),
-  hours_en: z.string().trim().max(80),
-  hours_ar: z.string().trim().max(80),
-  phone: z.string().trim().max(32).nullable(),
-  maps_url: z
-    .string()
-    .trim()
-    .max(2048)
-    .refine(isGoogleMapsUrl, "A valid Google Maps URL is required")
-    .nullable(),
-});
+  name_en: z.string().trim().min(2).max(120).optional(),
+  name_ar: z.string().trim().min(1).max(120).optional(),
+  hours_en: z.string().trim().max(80).optional(),
+  hours_ar: z.string().trim().max(80).optional(),
+  phone: z.string().trim().max(32).nullable().optional(),
+  maps_url: z.string().trim().max(2048)
+    .refine(isGoogleMapsUrl, "A valid Google Maps URL is required").nullable().optional(),
+  status: z.enum(["open", "closed"]).optional(),
+  vip_alert_active: z.boolean().optional(),
+  vip_alert_at: z.string().datetime().nullable().optional(),
+}).strict().refine((value) => Object.keys(value).some((key) => key !== "id"),
+  "At least one stall update must be provided");
 
 export async function PATCH(request: Request) {
   const user = await getActiveUser();
@@ -120,7 +120,7 @@ export async function PATCH(request: Request) {
     .update(updates)
     .eq("id", id)
     .eq("vendor_id", user.id)
-    .select("id,code,name_en,name_ar,hours_en,hours_ar,phone,maps_url")
+    .select("id,code,name_en,name_ar,hours_en,hours_ar,phone,maps_url,status,vip_alert_active,vip_alert_at")
     .maybeSingle();
 
   if (error) {

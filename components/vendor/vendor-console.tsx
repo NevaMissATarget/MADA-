@@ -131,6 +131,8 @@ export function VendorConsole({
   );
   const [myCatches, setMyCatches] = useState<Catch[]>(catches);
   const [busy, setBusy] = useState(false);
+  const [showTakeDownDialog, setShowTakeDownDialog] = useState(false);
+  const [takingDown, setTakingDown] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // ── Setup form state ──
@@ -513,6 +515,39 @@ export function VendorConsole({
       }
     }
     return true;
+  }
+
+  async function confirmTakeDown() {
+    if (!myStall || myStall.status === "closed" || takingDown) return;
+    const target = myStall;
+    setTakingDown(true);
+    setNotice(null);
+    try {
+      let updated: Stall = { ...target, status: "closed", vip_alert_active: false, vip_alert_at: null };
+      if (!demo && isSupabaseConfigured) {
+        const endpoint = session?.isAdmin ? "/api/admin/stalls" : "/api/vendor/stalls";
+        const response = await fetch(endpoint, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: target.id, status: "closed", vip_alert_active: false, vip_alert_at: null }),
+        });
+        const result = (await response.json()) as { stall?: Partial<Stall>; error?: string; message?: string };
+        if (!response.ok) throw new Error(result.message ?? result.error ?? "Could not take the stall offline.");
+        if (result.stall) updated = { ...updated, ...result.stall };
+      }
+      setMyStall(updated);
+      setAllStalls((previous) => previous.map((stall) => stall.id === updated.id ? updated : stall));
+      setShowTakeDownDialog(false);
+      setNotice(lang === "en"
+        ? "Stall taken offline. Its stall page and fish listings are now hidden from the public market."
+        : "تم إيقاف البساط. تم إخفاء صفحة البساط وقوائم الأسماك من السوق العام.");
+    } catch (error) {
+      setMyStall(target);
+      setNotice(error instanceof Error ? error.message : (lang === "en"
+        ? "Could not take the stall offline. Please try again."
+        : "تعذر إيقاف البساط. حاول مرة أخرى."));
+    } finally {
+      setTakingDown(false);
+    }
   }
 
   async function insertCatch(row: Partial<Catch> & { stall_id: string }) {
@@ -1095,9 +1130,16 @@ export function VendorConsole({
                 >
                   {myStall.status === "open" ? t.vendor.openNow : t.vendor.closedNow}
                 </button>
-                <p className="mt-3 font-mono text-[11px] text-gulf/50">
-                  {t.vendor.openingHint}
-                </p>
+                <p className="mt-3 font-mono text-[11px] text-gulf/50">{t.vendor.openingHint}</p>
+                <button type="button" onClick={() => setShowTakeDownDialog(true)}
+                  disabled={myStall.status === "closed" || takingDown || busy}
+                  className="btn btn-ghost mt-4 w-full border-terracotta text-terracotta hover:border-terracotta disabled:opacity-50">
+                  {myStall.status === "closed"
+                    ? (lang === "en" ? "Stall already offline" : "البساط متوقف بالفعل")
+                    : session?.isAdmin
+                      ? (lang === "en" ? "Take selected stall offline" : "إيقاف البساط المحدد")
+                      : (lang === "en" ? "Take my stall offline" : "إيقاف البساط الخاص بي")}
+                </button>
               </div>
 
               {/* VIP alert + priority countdown + notifications */}
@@ -1722,6 +1764,44 @@ export function VendorConsole({
             </div>
           </section>
         </>
+      )}
+      {showTakeDownDialog && myStall && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => { if (!takingDown) setShowTakeDownDialog(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="stall-takedown-title"
+            aria-describedby="stall-takedown-description" dir={lang === "ar" ? "rtl" : "ltr"}
+            className="card w-full max-w-md border border-terracotta p-5 shadow-2xl sm:p-6"
+            onClick={(event) => event.stopPropagation()}>
+            <p className="label-mono text-terracotta">
+              {session?.isAdmin
+                ? (lang === "en" ? "PORT SUPERVISOR CONTROL" : "صلاحيات مشرف الميناء")
+                : (lang === "en" ? "VENDOR CONTROL" : "صلاحيات البائع")}
+            </p>
+            <h2 id="stall-takedown-title" className="mt-2 font-display text-2xl text-gulf">
+              {lang === "en" ? "Take this stall offline?" : "هل تريد إيقاف هذا البساط؟"}
+            </h2>
+            <p id="stall-takedown-description" className="mt-3 text-sm leading-relaxed text-gulf/70">
+              {session?.isAdmin
+                ? (lang === "en"
+                    ? "This will take the selected stall offline, hide its stall page and fish listings from the public market, and stop its active VIP alert. The stall can be reopened later."
+                    : "سيؤدي ذلك إلى إيقاف البساط المحدد وإخفاء صفحته وقوائم الأسماك من السوق العام وإيقاف تنبيه VIP النشط. يمكن إعادة فتح البساط لاحقًا.")
+                : (lang === "en"
+                    ? "This will hide your stall page and fish listings from the public market and stop its active VIP alert. You can reopen the stall later from the vendor hub."
+                    : "سيؤدي ذلك إلى إخفاء صفحة البساط وقوائم الأسماك من السوق العام وإيقاف تنبيه VIP النشط. يمكنك إعادة فتحه لاحقًا من لوحة البائع.")}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button type="button" onClick={() => setShowTakeDownDialog(false)} disabled={takingDown} className="btn btn-ghost">
+                {lang === "en" ? "Cancel" : "إلغاء"}
+              </button>
+              <button type="button" onClick={() => void confirmTakeDown()} disabled={takingDown}
+                className="btn btn-ghost border-terracotta text-terracotta hover:border-terracotta">
+                {takingDown
+                  ? (lang === "en" ? "Taking offline…" : "جارٍ الإيقاف…")
+                  : (lang === "en" ? "Confirm take-down" : "تأكيد الإيقاف")}
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

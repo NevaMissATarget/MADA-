@@ -25,6 +25,8 @@ export function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [otpStep, setOtpStep] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
   const [previewOtp, setPreviewOtp] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -98,6 +100,38 @@ export function SignupForm() {
     }
   }
 
+  async function resendConfirmationEmail() {
+    if (!isSupabaseConfigured || resendingConfirmation) return;
+    setResendingConfirmation(true);
+    setResendMessage(null);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (resendError) {
+        if (resendError.message.toLowerCase().includes("already confirmed")) {
+          throw new Error(lang === "en"
+            ? "This email address is already confirmed. Try signing in instead."
+            : "تم تأكيد هذا البريد الإلكتروني بالفعل. حاول تسجيل الدخول.");
+        }
+        throw resendError;
+      }
+      setResendMessage(lang === "en"
+        ? "Supabase accepted the resend request. Check your inbox and spam folder."
+        : "تم قبول طلب إعادة الإرسال. تحقق من صندوق الوارد ومجلد الرسائل غير المرغوب فيها.");
+    } catch (resendFailure) {
+      setError(resendFailure instanceof Error ? resendFailure.message : (lang === "en"
+        ? "Could not resend the confirmation email. Please try again."
+        : "تعذرت إعادة إرسال رسالة التأكيد. حاول مرة أخرى."));
+    } finally {
+      setResendingConfirmation(false);
+    }
+  }
+
   async function handleVerifyOtp(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -134,8 +168,8 @@ export function SignupForm() {
         title={lang === "en" ? "Check your inbox" : "تحقق من بريدك"}
         lede={
           lang === "en"
-            ? `We sent one confirmation email to ${email.trim()}. Open it and click the confirmation link to activate your account.`
-            : `أرسلنا رسالة تأكيد واحدة إلى ${email.trim()}. افتحها واضغط رابط التأكيد لتفعيل حسابك.`
+            ? `Check ${email.trim()} for a confirmation link. If it does not arrive, you can request another email below.`
+            : `تحقق من ${email.trim()} بحثًا عن رابط التأكيد. إذا لم يصلك، يمكنك طلب رسالة أخرى أدناه.`
         }
         aside={
           <Link href="/login" className="font-medium text-terracotta underline-offset-4 hover:underline">
@@ -146,9 +180,16 @@ export function SignupForm() {
         <div className="space-y-4">
           <p className="rounded-[2px] border border-line bg-paper px-3 py-3 text-sm text-gulf/80">
             {lang === "en"
-              ? "If it is not there, check your spam folder. The link opens BAHRI.AI and signs you in."
-              : "إذا لم تجد الرسالة، تحقق من مجلد البريد غير المرغوب فيه. سيفتح الرابط BAHRI.AI ويسجل دخولك."}
+              ? "Check your spam folder too. Email delivery depends on the email provider configured for this project."
+              : "تحقق أيضًا من مجلد الرسائل غير المرغوب فيها. يعتمد وصول الرسالة على مزود البريد الإلكتروني المُعدّ للمشروع."}
           </p>
+          {error && <p role="alert" className="rounded-[2px] border border-terracotta bg-terracotta/10 px-3 py-2 text-sm text-terracotta">{error}</p>}
+          {resendMessage && <p role="status" className="rounded-[2px] border border-emerald bg-emerald/10 px-3 py-2 text-sm text-emerald">{resendMessage}</p>}
+          <button type="button" onClick={() => void resendConfirmationEmail()} disabled={resendingConfirmation} className="btn btn-ghost block w-full">
+            {resendingConfirmation
+              ? (lang === "en" ? "Requesting another email…" : "جارٍ طلب رسالة أخرى…")
+              : (lang === "en" ? "Resend confirmation email" : "إعادة إرسال رسالة التأكيد")}
+          </button>
           <Link href="/login" className="btn btn-primary block w-full text-center">
             {t.auth.backToSignIn}
           </Link>
