@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════════════
--- MADA (مدى) — Migration 002: Step 2 (Live harbor map · Vendor hub · Menu board)
+-- BAHRI.AI — Migration 002: Step 2 (Live harbor map · Vendor hub · Menu board)
 --
 -- For databases that already ran schema.sql (Step 1). Fresh installs can run
 -- supabase/schema.sql alone — it already contains everything below.
