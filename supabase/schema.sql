@@ -155,6 +155,7 @@ create table if not exists public.stalls (
   vendor_id        uuid references public.profiles (id) on delete set null,
   latitude         numeric(9, 6) not null,         -- around 24.1014 N
   longitude        numeric(9, 6) not null,         -- around 53.4856 E
+  maps_url         text,                           -- vendor-selected public Google Maps share link
   status           public.stall_status not null default 'open',
   quota_kg_daily   integer check (quota_kg_daily >= 0),
   phone            text,
