@@ -21,6 +21,7 @@ export default async function SettingsPage() {
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        authMethod: user.authMethod,
       }}
     />
   );
