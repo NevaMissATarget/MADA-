@@ -58,8 +58,10 @@ export async function GET() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const admin = tryAdminClient();
-  if (!admin) {
+  // Local OTP and admin accounts use signed cookie identities rather than
+  // Supabase UUIDs. Their preferences are retained in that signed session;
+  // never send those IDs to UUID-backed profiles or stalls queries.
+  if (user.authMethod !== "supabase") {
     return NextResponse.json({
       profile: {
         full_name: user.fullName,
@@ -67,6 +69,14 @@ export async function GET() {
       },
       stall: null,
     });
+  }
+
+  const admin = tryAdminClient();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "settings_unavailable" },
+      { status: 503 },
+    );
   }
 
   const { data: profile, error: profileError } = await admin
@@ -135,18 +145,19 @@ export async function PATCH(request: Request) {
     );
   }
 
+  if (user.authMethod !== "supabase") {
+    const localResponse = NextResponse.json({
+      ok: true,
+      profile: {
+        full_name: body.full_name ?? user.fullName,
+        locale: body.locale ?? user.locale ?? null,
+      },
+    });
+    return attachUpdatedLocalSession(localResponse, user, body);
+  }
+
   const admin = tryAdminClient();
   if (!admin) {
-    if (user.authMethod !== "supabase") {
-      const localResponse = NextResponse.json({
-        ok: true,
-        profile: {
-          full_name: body.full_name ?? user.fullName,
-          locale: body.locale ?? user.locale ?? null,
-        },
-      });
-      return attachUpdatedLocalSession(localResponse, user, body);
-    }
     return NextResponse.json(
       { error: "settings_unavailable" },
       { status: 503 },
@@ -169,20 +180,6 @@ export async function PATCH(request: Request) {
       { error: "settings_save_failed" },
       { status: 500 },
     );
-  }
-
-  if (!profile && user.authMethod !== "supabase") {
-    // Email-OTP/admin cookie sessions may not have an auth-backed profile row.
-    // Their signed session can still retain the edits without creating a row
-    // or changing the account's role.
-    const localResponse = NextResponse.json({
-      ok: true,
-      profile: {
-        full_name: body.full_name ?? user.fullName,
-        locale: body.locale ?? user.locale ?? null,
-      },
-    });
-    return attachUpdatedLocalSession(localResponse, user, body);
   }
 
   if (!profile) {
