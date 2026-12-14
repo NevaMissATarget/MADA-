@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { ReservePanel } from "@/components/escrow/reserve-panel";
+import { CatchSellerReviews } from "@/components/reviews/catch-seller-reviews";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Catch, Stall } from "@/types/database";
 
@@ -268,26 +269,7 @@ export function StallDrawer({
               <ul className="divide-y divide-line border-y border-line">
                 {catches.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
-                    <span className="text-sm font-semibold text-gulf">
-                      {lang === "en" ? c.species_en : c.species_ar}
-                    </span>
-                    {c.is_vip && (
-                      <span className="label-mono bg-terracotta px-1.5 py-0.5 text-[10px] text-white">
-                        {t.market.drawer.vipBadge}
-                      </span>
-                    )}
-                    <span className="label-mono ms-auto text-gulf/60">
-                      {c.quantity_kg.toFixed(1)} kg · {c.grade}
-                    </span>
-                    <span className="font-mono text-sm text-gulf" dir="ltr">
-                      {c.price_per_kg_aed.toFixed(2)}{" "}
-                      <span className="text-gulf/50">{t.market.drawer.perKg}</span>
-                    </span>
-                    {(lang === "en" ? c.notes_en : c.notes_ar) && (
-                      <p className="w-full text-xs leading-relaxed text-gulf/60">
-                        {lang === "en" ? c.notes_en : c.notes_ar}
-                      </p>
-                    )}
+                    <CatchSellerReviews lot={c} stall={stall} />
                     <div className="mt-2 flex w-full flex-wrap items-center gap-3">
                       <Link
                         href={`/recipes?fish=${encodeURIComponent(c.species_en)}`}
