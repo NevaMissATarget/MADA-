@@ -2,7 +2,7 @@
 
 /*
  * ────────────────────────────────────────────────────────────────────────────
- * MADA (مدى) design tokens
+ * BAHRI.AI design tokens
  * Architectural, editorial, coastal-heritage. Sharp corners, 1px hairlines,
  * flat color. No gradients, no glass, no glow.
  * ────────────────────────────────────────────────────────────────────────────
@@ -611,7 +611,7 @@ html[dir="rtl"] {
 }
 
 
-/* ── MADA dark theme ─────────────────────────────────────────────────────────
+/* ── BAHRI.AI dark theme ─────────────────────────────────────────────────────────
    The same semantic tokens power both themes, including maps, forms, dashboards,
    and Arabic layouts. The saved preference is applied before first paint.
    ─────────────────────────────────────────────────────────────────────────── */
