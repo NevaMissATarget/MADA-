@@ -22,7 +22,7 @@ const NAV_ITEMS: Array<{ key: NavItemKey; href: string }> = [
 ];
 
 export function Navbar() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeUser, setActiveUser] = useState<ActiveUser | null>(null);
@@ -170,6 +170,9 @@ export function Navbar() {
                   {activeUser.viewMode === "vendor" ? "Guest view" : "Vendor view"}
                 </button>
               )}
+              <Link href="/settings" className="btn btn-ghost btn-sm whitespace-nowrap">
+                {lang === "ar" ? "الإعدادات" : "Settings"}
+              </Link>
               <span className="max-w-[10rem] truncate text-sm font-medium text-gulf">
                 {activeUser.fullName}
               </span>
@@ -183,6 +186,9 @@ export function Navbar() {
             </div>
           ) : (
             <div className="hidden items-center gap-3 sm:flex">
+              <Link href="/settings" className="btn btn-ghost btn-sm whitespace-nowrap">
+                {lang === "ar" ? "الإعدادات" : "Settings"}
+              </Link>
               <Link
                 href="/login"
                 className="whitespace-nowrap text-sm text-gulf/80 hover:text-terracotta"
@@ -233,6 +239,9 @@ export function Navbar() {
               <GstClock className="text-gulf" />
             </div>
             <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+              <Link href="/settings" className="btn btn-ghost text-xs" onClick={() => setMenuOpen(false)}>
+                {lang === "ar" ? "الإعدادات" : "Settings"}
+              </Link>
               {activeUser ? (
                 <>
 
