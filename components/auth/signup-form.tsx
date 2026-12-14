@@ -146,8 +146,8 @@ export function SignupForm() {
         <div className="space-y-4">
           <p className="rounded-[2px] border border-line bg-paper px-3 py-3 text-sm text-gulf/80">
             {lang === "en"
-              ? "If it is not there, check your spam folder. The link opens MADA and signs you in."
-              : "إذا لم تجد الرسالة، تحقق من مجلد البريد غير المرغوب فيه. سيفتح الرابط مدى ويسجل دخولك."}
+              ? "If it is not there, check your spam folder. The link opens BAHRI.AI and signs you in."
+              : "إذا لم تجد الرسالة، تحقق من مجلد البريد غير المرغوب فيه. سيفتح الرابط BAHRI.AI ويسجل دخولك."}
           </p>
           <Link href="/login" className="btn btn-primary block w-full text-center">
             {t.auth.backToSignIn}
