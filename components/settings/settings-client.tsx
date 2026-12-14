@@ -1,0 +1,566 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { isGoogleMapsUrl } from "@/lib/market-shared";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  applyThemePreference,
+  getStoredThemePreference,
+  type ThemePreference,
+} from "@/lib/theme";
+
+type SettingsUser = {
+  fullName: string;
+  email: string;
+  role: "buyer" | "vendor" | "super_admin";
+};
+
+type StallSettings = {
+  id: string;
+  code: string;
+  name_en: string;
+  name_ar: string;
+  hours_en: string;
+  hours_ar: string;
+  phone: string | null;
+  maps_url: string | null;
+};
+
+type SettingsResponse = {
+  profile?: { full_name?: string | null; locale?: "en" | "ar" };
+  stall?: StallSettings | null;
+  error?: string;
+  message?: string;
+};
+
+const CONTACT_URL = "https://github.com/NevaMissATarget/MADA-/issues";
+
+export function SettingsClient({ user }: { user: SettingsUser }) {
+  const { lang, setLang } = useLanguage();
+  const router = useRouter();
+  const [displayName, setDisplayName] = useState(user.fullName);
+  const [theme, setTheme] = useState<ThemePreference>("system");
+  const [stall, setStall] = useState<StallSettings | null>(null);
+  const [stallNameEn, setStallNameEn] = useState("");
+  const [stallNameAr, setStallNameAr] = useState("");
+  const [hoursEn, setHoursEn] = useState("");
+  const [hoursAr, setHoursAr] = useState("");
+  const [phone, setPhone] = useState("");
+  const [mapsUrl, setMapsUrl] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [savingAccount, setSavingAccount] = useState(false);
+  const [savingStall, setSavingStall] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [noticeIsError, setNoticeIsError] = useState(false);
+
+  const copy =
+    lang === "ar"
+      ? {
+          title: "الإعدادات",
+          intro: "إدارة حسابك وتفضيلاتك.",
+          account: "الحساب",
+          accountHelp: "معلومات حسابك الأساسية.",
+          displayName: "الاسم المعروض",
+          email: "البريد الإلكتروني",
+          role: "نوع الحساب",
+          buyer: "مشتري / زائر",
+          vendor: "بائع",
+          admin: "مدير",
+          save: "حفظ التغييرات",
+          saving: "جارٍ الحفظ…",
+          saved: "تم حفظ الإعدادات.",
+          password: "تغيير كلمة المرور",
+          appearance: "المظهر",
+          appearanceHelp: "اختر مظهر التطبيق على هذا الجهاز.",
+          light: "فاتح",
+          dark: "داكن",
+          system: "حسب إعدادات الجهاز",
+          language: "اللغة",
+          languageHelp: "يتم حفظ اختيارك في حسابك.",
+          english: "English",
+          arabic: "العربية",
+          vendorSettings: "إعدادات البساط",
+          vendorHelp: "تعديل بيانات البساط المرتبط بحسابك.",
+          stallNameEn: "اسم البساط (بالإنجليزية)",
+          stallNameAr: "اسم البساط (بالعربية)",
+          hoursEn: "ساعات العمل (بالإنجليزية)",
+          hoursAr: "ساعات العمل (بالعربية)",
+          phone: "الهاتف / واتساب للطلبات المسبقة",
+          maps: "رابط موقع خرائط Google",
+          mapsHint: "استخدم رابط مشاركة آمنًا من خرائط Google.",
+          openMaps: "فتح خرائط Google",
+          saveStall: "حفظ بيانات البساط",
+          noStall: "لا يوجد بساط مرتبط بهذا الحساب حاليًا.",
+          loading: "جارٍ تحميل الإعدادات…",
+          signOut: "تسجيل الخروج",
+          about: "حول التطبيق",
+          appName: "BAHRI.AI",
+          contact: "تواصل وملاحظات",
+          nameRequired: "يرجى إدخال الاسم المعروض.",
+          mapInvalid: "أدخل رابط مشاركة صالحًا من خرائط Google يبدأ بـ HTTPS.",
+          stallSaved: "تم حفظ بيانات البساط.",
+          failed: "تعذر حفظ الإعدادات. حاول مرة أخرى.",
+        }
+      : {
+          title: "Settings",
+          intro: "Manage your account and preferences.",
+          account: "Account",
+          accountHelp: "Your basic account information.",
+          displayName: "Display name",
+          email: "Email address",
+          role: "Account role",
+          buyer: "Buyer / Visitor",
+          vendor: "Vendor",
+          admin: "Admin",
+          save: "Save changes",
+          saving: "Saving…",
+          saved: "Settings saved.",
+          password: "Change password",
+          appearance: "Appearance",
+          appearanceHelp: "Choose how BAHRI.AI looks on this device.",
+          light: "Light",
+          dark: "Dark",
+          system: "System",
+          language: "Language",
+          languageHelp: "Your choice is saved to your account.",
+          english: "English",
+          arabic: "العربية",
+          vendorSettings: "Stall settings",
+          vendorHelp: "Update the stall connected to your vendor account.",
+          stallNameEn: "Stall name (English)",
+          stallNameAr: "Stall name (Arabic)",
+          hoursEn: "Opening hours (English)",
+          hoursAr: "Opening hours (Arabic)",
+          phone: "Advance-order phone / WhatsApp",
+          maps: "Google Maps location link",
+          mapsHint: "Use a secure Google Maps share link.",
+          openMaps: "Open Google Maps",
+          saveStall: "Save stall details",
+          noStall: "No stall is currently assigned to this account.",
+          loading: "Loading settings…",
+          signOut: "Sign out",
+          about: "About",
+          appName: "BAHRI.AI",
+          contact: "Contact & feedback",
+          nameRequired: "Please enter a display name.",
+          mapInvalid: "Enter a valid HTTPS Google Maps share link.",
+          stallSaved: "Stall details saved.",
+          failed: "Could not save settings. Please try again.",
+        };
+
+  useEffect(() => {
+    setTheme(getStoredThemePreference());
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/settings", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("settings_load_failed");
+        return (await response.json()) as SettingsResponse;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setDisplayName(data.profile?.full_name ?? user.fullName);
+        const nextStall = data.stall ?? null;
+        setStall(nextStall);
+        setStallNameEn(nextStall?.name_en ?? "");
+        setStallNameAr(nextStall?.name_ar ?? "");
+        setHoursEn(nextStall?.hours_en ?? "");
+        setHoursAr(nextStall?.hours_ar ?? "");
+        setPhone(nextStall?.phone ?? "");
+        setMapsUrl(nextStall?.maps_url ?? "");
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNotice(copy.failed);
+          setNoticeIsError(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user.fullName, copy.failed]);
+
+  const roleLabel =
+    user.role === "vendor"
+      ? copy.vendor
+      : user.role === "super_admin"
+        ? copy.admin
+        : copy.buyer;
+
+  async function saveAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextName = displayName.trim();
+    if (!nextName) {
+      setNotice(copy.nameRequired);
+      setNoticeIsError(true);
+      return;
+    }
+
+    setSavingAccount(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ full_name: nextName }),
+      });
+      const result = (await response.json()) as SettingsResponse;
+      if (!response.ok) throw new Error(result.message ?? result.error ?? "save_failed");
+      setDisplayName(result.profile?.full_name ?? nextName);
+      setNotice(copy.saved);
+      setNoticeIsError(false);
+      window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+    } catch {
+      setNotice(copy.failed);
+      setNoticeIsError(true);
+    } finally {
+      setSavingAccount(false);
+    }
+  }
+
+  async function saveStall(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!stall) return;
+    const trimmedMapsUrl = mapsUrl.trim();
+    if (trimmedMapsUrl && !isGoogleMapsUrl(trimmedMapsUrl)) {
+      setNotice(copy.mapInvalid);
+      setNoticeIsError(true);
+      return;
+    }
+
+    setSavingStall(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/vendor/stalls", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: stall.id,
+          name_en: stallNameEn.trim(),
+          name_ar: stallNameAr.trim(),
+          hours_en: hoursEn.trim(),
+          hours_ar: hoursAr.trim(),
+          phone: phone.trim() || null,
+          maps_url: trimmedMapsUrl || null,
+        }),
+      });
+      const result = (await response.json()) as {
+        stall?: StallSettings;
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !result.stall) {
+        throw new Error(result.message ?? result.error ?? "stall_save_failed");
+      }
+
+      setStall(result.stall);
+      setStallNameEn(result.stall.name_en);
+      setStallNameAr(result.stall.name_ar);
+      setHoursEn(result.stall.hours_en);
+      setHoursAr(result.stall.hours_ar);
+      setPhone(result.stall.phone ?? "");
+      setMapsUrl(result.stall.maps_url ?? "");
+      setNotice(copy.stallSaved);
+      setNoticeIsError(false);
+    } catch {
+      setNotice(copy.failed);
+      setNoticeIsError(true);
+    } finally {
+      setSavingStall(false);
+    }
+  }
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      if (isSupabaseConfigured) {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+      }
+    } catch {
+      // Continue to the signed-out landing page even if a provider is offline.
+    } finally {
+      window.dispatchEvent(new CustomEvent("mada:auth-changed"));
+      router.push("/");
+      router.refresh();
+    }
+  }
+
+  return (
+    <section className="mx-auto min-h-[60vh] max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mb-8 border-b border-line pb-6">
+        <p className="label-mono mb-2 text-gulf/60">BAHRI.AI</p>
+        <h1 className="font-display text-4xl text-gulf">{copy.title}</h1>
+        <p className="mt-2 text-sm text-gulf/65">{copy.intro}</p>
+      </div>
+
+      {notice && (
+        <p
+          role="status"
+          aria-live="polite"
+          className={
+            "mb-5 border px-4 py-3 text-sm " +
+            (noticeIsError
+              ? "border-terracotta text-terracotta"
+              : "border-emerald text-emerald")
+          }
+        >
+          {notice}
+        </p>
+      )}
+
+      {loading && (
+        <p className="mb-5 text-sm text-gulf/60" aria-live="polite">
+          {copy.loading}
+        </p>
+      )}
+
+      <div className="space-y-6">
+        <section className="card p-5 sm:p-6">
+          <div className="mb-5">
+            <h2 className="font-display text-2xl text-gulf">{copy.account}</h2>
+            <p className="mt-1 text-sm text-gulf/60">{copy.accountHelp}</p>
+          </div>
+          <form onSubmit={saveAccount} className="space-y-4">
+            <div>
+              <label className="label" htmlFor="settings-display-name">{copy.displayName}</label>
+              <input
+                id="settings-display-name"
+                className="input"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                maxLength={120}
+                autoComplete="name"
+                required
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="settings-email">{copy.email}</label>
+                <input
+                  id="settings-email"
+                  className="input opacity-75"
+                  value={user.email || "—"}
+                  readOnly
+                  aria-readonly="true"
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="settings-role">{copy.role}</label>
+                <input
+                  id="settings-role"
+                  className="input opacity-75"
+                  value={roleLabel}
+                  readOnly
+                  aria-readonly="true"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className="btn btn-primary" disabled={savingAccount || loading}>
+                {savingAccount ? copy.saving : copy.save}
+              </button>
+              <Link href="/reset-password" className="btn btn-ghost">
+                {copy.password}
+              </Link>
+            </div>
+          </form>
+        </section>
+
+        <section className="card p-5 sm:p-6">
+          <div className="mb-5">
+            <h2 className="font-display text-2xl text-gulf">{copy.appearance}</h2>
+            <p className="mt-1 text-sm text-gulf/60">{copy.appearanceHelp}</p>
+          </div>
+          <div className="max-w-sm">
+            <label className="label" htmlFor="settings-theme">{copy.appearance}</label>
+            <select
+              id="settings-theme"
+              className="input"
+              value={theme}
+              onChange={(event) => {
+                const next = event.target.value as ThemePreference;
+                setTheme(next);
+                applyThemePreference(next);
+              }}
+            >
+              <option value="light">{copy.light}</option>
+              <option value="dark">{copy.dark}</option>
+              <option value="system">{copy.system}</option>
+            </select>
+          </div>
+        </section>
+
+        <section className="card p-5 sm:p-6">
+          <div className="mb-5">
+            <h2 className="font-display text-2xl text-gulf">{copy.language}</h2>
+            <p className="mt-1 text-sm text-gulf/60">{copy.languageHelp}</p>
+          </div>
+          <div className="max-w-sm">
+            <label className="label" htmlFor="settings-language">{copy.language}</label>
+            <select
+              id="settings-language"
+              className="input"
+              value={lang}
+              onChange={(event) => setLang(event.target.value as "en" | "ar")}
+            >
+              <option value="en">{copy.english}</option>
+              <option value="ar">{copy.arabic}</option>
+            </select>
+          </div>
+        </section>
+
+        {user.role === "vendor" && (
+          <section className="card p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="font-display text-2xl text-gulf">{copy.vendorSettings}</h2>
+              <p className="mt-1 text-sm text-gulf/60">{copy.vendorHelp}</p>
+            </div>
+            {stall ? (
+              <form onSubmit={saveStall} className="space-y-4">
+                <p className="label-mono text-gulf/55">{stall.code}</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="label" htmlFor="settings-stall-name-en">{copy.stallNameEn}</label>
+                    <input
+                      id="settings-stall-name-en"
+                      className="input"
+                      value={stallNameEn}
+                      onChange={(event) => setStallNameEn(event.target.value)}
+                      maxLength={120}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="settings-stall-name-ar">{copy.stallNameAr}</label>
+                    <input
+                      id="settings-stall-name-ar"
+                      className="input"
+                      value={stallNameAr}
+                      onChange={(event) => setStallNameAr(event.target.value)}
+                      maxLength={120}
+                      dir="rtl"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="settings-hours-en">{copy.hoursEn}</label>
+                    <input
+                      id="settings-hours-en"
+                      className="input"
+                      value={hoursEn}
+                      onChange={(event) => setHoursEn(event.target.value)}
+                      maxLength={80}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="settings-hours-ar">{copy.hoursAr}</label>
+                    <input
+                      id="settings-hours-ar"
+                      className="input"
+                      value={hoursAr}
+                      onChange={(event) => setHoursAr(event.target.value)}
+                      maxLength={80}
+                      dir="rtl"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="label" htmlFor="settings-stall-phone">{copy.phone}</label>
+                  <input
+                    id="settings-stall-phone"
+                    className="input"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    maxLength={32}
+                    type="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="settings-maps-url">{copy.maps}</label>
+                  <input
+                    id="settings-maps-url"
+                    className="input"
+                    value={mapsUrl}
+                    onChange={(event) => setMapsUrl(event.target.value)}
+                    maxLength={2048}
+                    type="url"
+                    dir="ltr"
+                    placeholder="https://maps.app.goo.gl/…"
+                  />
+                  <p className="mt-1 text-xs text-gulf/60">{copy.mapsHint}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Al+Mirfa+Fish+Market"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-ghost btn-sm"
+                    >
+                      {copy.openMaps} ↗
+                    </a>
+                    {mapsUrl && isGoogleMapsUrl(mapsUrl) && (
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-gulf underline underline-offset-4"
+                      >
+                        {lang === "ar" ? "عرض الموقع المحفوظ" : "View saved location"}
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={savingStall || loading}>
+                  {savingStall ? copy.saving : copy.saveStall}
+                </button>
+              </form>
+            ) : (
+              <p className="text-sm text-gulf/65">
+                {loading ? copy.loading : copy.noStall}
+              </p>
+            )}
+          </section>
+        )}
+
+        <section className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <h2 className="font-display text-2xl text-gulf">{copy.about}</h2>
+            <p className="mt-1 text-sm text-gulf/70">{copy.appName}</p>
+          </div>
+          <a
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium text-gulf underline underline-offset-4 hover:text-terracotta"
+          >
+            {copy.contact} ↗
+          </a>
+        </section>
+
+        <div className="border-t border-line pt-5">
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            disabled={signingOut}
+            className="btn btn-ghost border-terracotta text-terracotta hover:border-terracotta"
+          >
+            {signingOut ? copy.saving : copy.signOut}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
