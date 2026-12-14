@@ -878,3 +878,15 @@ html[data-theme="dark"] ::selection {
     transition: none;
   }
 }
+
+html[data-theme="dark"] .stall-code,
+html[data-theme="dark"] .stall-name,
+html[data-theme="dark"] .stall-sub {
+  fill: var(--mada-ink);
+}
+html[data-theme="dark"] .map-stall.closed .stall-code,
+html[data-theme="dark"] .map-stall.closed .stall-name {
+  fill: var(--mada-muted);
+}
+html[data-theme="dark"] [class~="accent-[#C85A32]"] { accent-color: var(--mada-accent) !important; }
+html[data-theme="dark"] [class~="accent-[#0B2D39]"] { accent-color: var(--mada-ink) !important; }
