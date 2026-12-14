@@ -76,7 +76,7 @@ export function CatchSellerReviews({
         { cache: "no-store" },
       );
       const result = (await response.json()) as SellerReviewsResponse;
-      if (!response.ok || !result.reviewStorageReady) {
+      if (!response.ok) {
         setLoadError(true);
         return;
       }
@@ -172,52 +172,62 @@ export function CatchSellerReviews({
               </div>
 
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-2xl text-gulf tabular-nums">
-                    {summary.reviewCount ? summary.averageRating?.toFixed(1) : "—"}
-                  </span>
-                  <div>
-                    <Stars rating={summary.averageRating ?? 0} />
-                    <p className="mt-0.5 text-[11px] text-gulf/60">
-                      {isArabic
-                        ? `${summary.reviewCount ?? 0} تقييمات من المشترين`
-                        : `${summary.reviewCount ?? 0} buyer reviews`}
-                    </p>
-                  </div>
-                </div>
-
-                {summary.reviews && summary.reviews.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-line border-y border-line">
-                    {summary.reviews.map((review) => (
-                      <li key={review.id} className="py-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-gulf">
-                            {review.buyerName || (isArabic ? "مشتري" : "Buyer")}
-                          </span>
-                          <span className="text-xs text-gulf/50">
-                            <Stars rating={review.rating} />
-                          </span>
-                        </div>
-                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-gulf/70">
-                          {review.comment}
+                {summary.reviewStorageReady ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-2xl text-gulf tabular-nums">
+                        {summary.reviewCount ? summary.averageRating?.toFixed(1) : "—"}
+                      </span>
+                      <div>
+                        <Stars rating={summary.averageRating ?? 0} />
+                        <p className="mt-0.5 text-[11px] text-gulf/60">
+                          {isArabic
+                            ? `${summary.reviewCount ?? 0} تقييمات من المشترين`
+                            : `${summary.reviewCount ?? 0} buyer reviews`}
                         </p>
-                      </li>
-                    ))}
-                  </ul>
+                      </div>
+                    </div>
+
+                    {summary.reviews && summary.reviews.length > 0 ? (
+                      <ul className="mt-3 divide-y divide-line border-y border-line">
+                        {summary.reviews.map((review) => (
+                          <li key={review.id} className="py-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-gulf">
+                                {review.buyerName || (isArabic ? "مشتري" : "Buyer")}
+                              </span>
+                              <span className="text-xs text-gulf/50">
+                                <Stars rating={review.rating} />
+                              </span>
+                            </div>
+                            <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-gulf/70">
+                              {review.comment}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-3 border-y border-line py-3 text-xs text-gulf/60">
+                        {isArabic
+                          ? "لا توجد تقييمات بعد لهذا البائع."
+                          : "This seller has no buyer reviews yet."}
+                      </p>
+                    )}
+
+                    <Link
+                      href={`/review/${encodeURIComponent(stall.code)}`}
+                      className="mt-3 inline-block text-xs font-semibold text-terracotta underline-offset-4 hover:underline"
+                    >
+                      {isArabic ? "عرض جميع التقييمات" : "See all seller reviews"} →
+                    </Link>
+                  </>
                 ) : (
-                  <p className="mt-3 border-y border-line py-3 text-xs text-gulf/60">
+                  <p role="status" className="border-y border-line py-3 text-xs leading-relaxed text-gulf/60">
                     {isArabic
-                      ? "لا توجد تقييمات بعد لهذا البائع."
-                      : "This seller has no buyer reviews yet."}
+                      ? "صفحة البائع متاحة، لكن التقييمات ستظهر بعد تفعيل جدول التقييمات في قاعدة البيانات."
+                      : "Seller details are available. Buyer ratings and comments will appear once the reviews table is enabled."}
                   </p>
                 )}
-
-                <Link
-                  href={`/review/${encodeURIComponent(stall.code)}`}
-                  className="mt-3 inline-block text-xs font-semibold text-terracotta underline-offset-4 hover:underline"
-                >
-                  {isArabic ? "عرض جميع التقييمات" : "See all seller reviews"} →
-                </Link>
               </div>
             </div>
           )}
