@@ -669,7 +669,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
         <StallDrawer
           stall={selectedStall}
           catches={catchesFor(selectedStall.id)}
-          mapsUrl={mapsDirUrl(selectedStall.latitude, selectedStall.longitude)}
+          mapsUrl={selectedStall.maps_url || mapsDirUrl(selectedStall.latitude, selectedStall.longitude)}
           stallHref={stallPageHref(selectedStall.code)}
           onClose={() => setSelectedId(null)}
         />
