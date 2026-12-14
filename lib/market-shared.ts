@@ -85,6 +85,27 @@ export function speciesKeyOfCatch(catchRow: Catch): SpeciesKey | null {
   return speciesKeyOf(catchRow.species_en) ?? speciesKeyOf(catchRow.species_ar);
 }
 
+/** Accept only Google Maps share / place URLs supplied by a vendor. */
+export function isGoogleMapsUrl(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    return (
+      host === "maps.app.goo.gl" ||
+      host === "goo.gl" ||
+      host === "google.com" ||
+      host.endsWith(".google.com") ||
+      host === "google.ae" ||
+      host.endsWith(".google.ae") ||
+      host === "google.co.uk" ||
+      host.endsWith(".google.co.uk")
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Google Maps turn-by-turn link to the stall's exact berth coordinates. */
 export function mapsDirUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(
