@@ -12,9 +12,9 @@ export function Footer() {
         <div>
           <div className="flex items-center gap-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-[2px] bg-gulf font-arabic text-base leading-none text-limestone">
-              مدى
+              B
             </span>
-            <span className="font-display text-lg text-gulf">MADA</span>
+            <span className="font-display text-lg text-gulf">BAHRI.AI</span>
           </div>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-gulf/70">
             {t.footer.blurb}
@@ -30,7 +30,7 @@ export function Footer() {
           <p dir="ltr" className="label-mono text-gulf/60 md:ms-auto md:w-fit">24.1014° N, 53.4856° E</p>
           <p className="mt-1 font-mono text-xs text-gulf/60">UTC+4 · GST</p>
           <p className="mt-4 font-mono text-xs text-gulf/50">
-            © {year} MADA · Tadweer Hackathon
+            © {year} BAHRI.AI · Tadweer Hackathon
           </p>
         </div>
       </div>
