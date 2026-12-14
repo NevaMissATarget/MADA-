@@ -16,7 +16,7 @@ export const ParsedCatchSchema = z.object({
 
 export type ParsedCatch = z.infer<typeof ParsedCatchSchema>;
 
-export const CATCH_SYSTEM_PROMPT = `You are the catch parser for MADA, the Al Mirfa Fish Market hub.
+export const CATCH_SYSTEM_PROMPT = `You are the catch parser for BAHRI.AI, the Al Mirfa Fish Market hub.
 A vendor writes a short note in Arabic (Gulf), Urdu, Malayalam or English about the fish they just landed.
 Extract ONE structured catch record and respond with ONLY a JSON object, no prose, no markdown fences:
 {
