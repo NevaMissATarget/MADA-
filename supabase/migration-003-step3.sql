@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════════════
--- MADA (مدى) — Migration 003: Step 3 (VIP escrow · auto-donations · recipes)
+-- BAHRI.AI — Migration 003: Step 3 (VIP escrow · auto-donations · recipes)
 --
 -- For databases that already ran schema.sql + migration-002. Fresh installs
 -- can run supabase/schema.sql alone — it contains everything below.
