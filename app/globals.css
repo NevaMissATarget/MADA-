@@ -680,3 +680,201 @@ html[data-theme="dark"] ::selection {
     transition: none;
   }
 }
+
+
+/* ── Complete dark palette overrides ────────────────────────────────────────
+   Tailwind v4's inline theme utilities resolve token colours at build time.
+   Re-map the semantic utility classes here so every page, card, control and
+   SVG uses the active palette instead of retaining its original light colour.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --mada-page: #f5f1e8;
+  --mada-panel: #fbf9f3;
+  --mada-panel-raised: #fffdf8;
+  --mada-border: #d6cfc2;
+  --mada-ink: #0b2d39;
+  --mada-muted: #647984;
+  --mada-primary: #0b2d39;
+  --mada-accent: #c85a32;
+  --mada-success: #1a7f5a;
+  --mada-input: #fbf9f3;
+  --mada-soft: #eee9df;
+  --mada-map-quay: #fbf9f3;
+  --mada-map-stroke: #d6cfc2;
+  --mada-map-node: #fbf9f4;
+  --mada-map-selected: #fffdf8;
+  --mada-map-muted: #a59e90;
+  --mada-inverse-ink: #fffdf8;
+}
+
+html[data-theme="dark"] {
+  --mada-page: #101b20;
+  --mada-panel: #18282e;
+  --mada-panel-raised: #20343b;
+  --mada-border: #3a5058;
+  --mada-ink: #e8efed;
+  --mada-muted: #a9bab8;
+  --mada-primary: #23404a;
+  --mada-accent: #f09a75;
+  --mada-success: #63c99a;
+  --mada-input: #14262c;
+  --mada-soft: #1e3036;
+  --mada-map-quay: #18282e;
+  --mada-map-stroke: #40545a;
+  --mada-map-node: #20343b;
+  --mada-map-selected: #304a52;
+  --mada-map-muted: #809398;
+  --mada-inverse-ink: #101b20;
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--mada-page) !important;
+  color: var(--mada-ink) !important;
+}
+
+/* Main surfaces and muted surface variants. */
+html[data-theme="dark"] .bg-limestone,
+html[data-theme="dark"] [class~="bg-limestone/50"] {
+  background-color: var(--mada-page) !important;
+}
+html[data-theme="dark"] [class~="bg-limestone/60"] {
+  background-color: color-mix(in srgb, var(--mada-page) 88%, var(--mada-panel)) !important;
+}
+html[data-theme="dark"] [class~="bg-limestone/80"] {
+  background-color: color-mix(in srgb, var(--mada-page) 78%, var(--mada-panel)) !important;
+}
+html[data-theme="dark"] .bg-paper,
+html[data-theme="dark"] .bg-white:not(.qr-code-surface) {
+  background-color: var(--mada-panel) !important;
+}
+html[data-theme="dark"] .bg-gulf {
+  background-color: var(--mada-primary) !important;
+}
+html[data-theme="dark"] [class~="bg-gulf/5"],
+html[data-theme="dark"] [class~="bg-gulf/6"],
+html[data-theme="dark"] [class~="bg-gulf/10"] {
+  background-color: color-mix(in srgb, var(--mada-primary) 28%, transparent) !important;
+}
+
+/* Text utilities, including their opacity variants. */
+html[data-theme="dark"] .text-gulf,
+html[data-theme="dark"] [class~="text-gulf"] {
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] [class~="text-gulf/40"] { color: color-mix(in srgb, var(--mada-ink) 40%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/50"] { color: color-mix(in srgb, var(--mada-ink) 50%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/60"] { color: color-mix(in srgb, var(--mada-ink) 60%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/65"] { color: color-mix(in srgb, var(--mada-ink) 65%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/70"] { color: color-mix(in srgb, var(--mada-ink) 70%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/75"] { color: color-mix(in srgb, var(--mada-ink) 75%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/80"] { color: color-mix(in srgb, var(--mada-ink) 80%, transparent) !important; }
+html[data-theme="dark"] .text-limestone,
+html[data-theme="dark"] [class~="text-limestone/90"] {
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] .text-terracotta { color: var(--mada-accent) !important; }
+html[data-theme="dark"] .text-emerald { color: var(--mada-success) !important; }
+
+/* Borders and dividers. */
+html[data-theme="dark"] .border-line,
+html[data-theme="dark"] .divide-line > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--mada-border) !important;
+}
+html[data-theme="dark"] .border-gulf { border-color: var(--mada-primary) !important; }
+html[data-theme="dark"] .border-terracotta { border-color: var(--mada-accent) !important; }
+html[data-theme="dark"] .border-emerald { border-color: var(--mada-success) !important; }
+
+/* SVG map labels and status marks. */
+html[data-theme="dark"] .fill-gulf,
+html[data-theme="dark"] [class~="fill-gulf"] { fill: var(--mada-ink) !important; }
+html[data-theme="dark"] [class~="fill-gulf/50"] { fill: color-mix(in srgb, var(--mada-ink) 50%, transparent) !important; }
+html[data-theme="dark"] [class~="fill-gulf/55"] { fill: color-mix(in srgb, var(--mada-ink) 55%, transparent) !important; }
+html[data-theme="dark"] [class~="fill-gulf/80"] { fill: color-mix(in srgb, var(--mada-ink) 80%, transparent) !important; }
+html[data-theme="dark"] .fill-terracotta { fill: var(--mada-accent) !important; }
+html[data-theme="dark"] .stroke-gulf { stroke: var(--mada-ink) !important; }
+
+/* Form controls use readable dark surfaces and browser-native dark widgets. */
+html[data-theme="dark"] .input,
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: var(--mada-input);
+  color: var(--mada-ink);
+  border-color: var(--mada-border);
+  color-scheme: dark;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--mada-muted);
+}
+html[data-theme="dark"] option {
+  background: var(--mada-panel);
+  color: var(--mada-ink);
+}
+html[data-theme="dark"] .btn-primary {
+  background-color: var(--mada-primary) !important;
+  border-color: var(--mada-primary) !important;
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] .btn-ghost {
+  background-color: transparent !important;
+  border-color: var(--mada-border) !important;
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] .btn-open,
+html[data-theme="dark"] .chip-emerald {
+  background-color: var(--mada-success) !important;
+  border-color: var(--mada-success) !important;
+  color: var(--mada-inverse-ink) !important;
+}
+html[data-theme="dark"] .btn-alert,
+html[data-theme="dark"] .chip-terracotta {
+  background-color: var(--mada-accent) !important;
+  border-color: var(--mada-accent) !important;
+  color: var(--mada-inverse-ink) !important;
+}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .recipe-column,
+html[data-theme="dark"] .escrow-card,
+html[data-theme="dark"] .drawer-panel {
+  background-color: var(--mada-panel);
+  border-color: var(--mada-border);
+}
+html[data-theme="dark"] .map-stall rect {
+  fill: var(--mada-map-node);
+}
+html[data-theme="dark"] .map-stall.selected rect {
+  fill: var(--mada-map-selected);
+}
+html[data-theme="dark"] .map-stall.selected .stall-code,
+html[data-theme="dark"] .map-stall.selected .stall-name,
+html[data-theme="dark"] .map-stall.selected .stall-sub {
+  fill: var(--mada-ink);
+}
+html[data-theme="dark"] .map-stall.open rect { stroke: var(--mada-success); }
+html[data-theme="dark"] .map-stall.auction rect { stroke: var(--mada-accent); }
+html[data-theme="dark"] .map-stall .status-dot { stroke: var(--mada-border); }
+html[data-theme="dark"] .map-stall.open .status-dot { fill: var(--mada-success); }
+
+html[data-theme="dark"] .blueprint {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--mada-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--mada-border) 45%, transparent) 1px, transparent 1px);
+}
+html[data-theme="dark"] .map-water { fill: #132c35; }
+html[data-theme="dark"] .map-quay,
+html[data-theme="dark"] .map-pier { fill: var(--mada-panel); stroke: var(--mada-border); }
+html[data-theme="dark"] .map-caption { fill: var(--mada-muted); }
+html[data-theme="dark"] .map-shore,
+html[data-theme="dark"] .map-bollard { stroke: var(--mada-muted); }
+
+html[data-theme="dark"] ::selection {
+  background-color: var(--mada-accent);
+  color: var(--mada-inverse-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, header, footer, .card, .input, .btn, .chip, .drawer-panel {
+    transition: none;
+  }
+}
