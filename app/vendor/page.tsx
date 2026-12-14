@@ -64,7 +64,7 @@ export default async function VendorPage() {
   // private VIP contact list is fetched separately by owner ID via the
   // server-only service client, never exposed to other signed-in users.
   const stallsQuery = activeUser.role === "super_admin"
-    ? db.from("stalls").select("*").order("code", { ascending: true })
+    ? db.from("stalls").select("id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at").order("code", { ascending: true })
     : db
         .from("stalls")
         .select("id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at")
