@@ -2,7 +2,7 @@
   "name": "mada",
   "version": "0.1.0",
   "private": true,
-  "description": "MADA (مدى) — Al Mirfa Port Smart Community & Heritage Hub. Tadweer Hackathon Track 2: Community.",
+  "description": "BAHRI.AI — Al Mirfa Port Smart Community & Heritage Hub. Tadweer Hackathon Track 2: Community.",
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
