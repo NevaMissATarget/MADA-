@@ -544,7 +544,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                   aria-label="Al Mirfa Port Dock Plan"
                 >
                   {/* Water & Quay */}
-                  <rect x="0" y="0" width="120" height="510" fill="#FBF9F4" stroke="#D6CFC2" />
+                  <rect x="0" y="0" width="120" height="510" fill="var(--mada-map-quay)" stroke="var(--mada-map-stroke)" />
                   <text
                     x="60"
                     y="255"
@@ -569,12 +569,12 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                     const matched = matches(stall);
                     const isSelected = selectedId === stall.id;
                     const stroke = isSelected
-                      ? "#C85A32"
+                      ? "var(--mada-accent)"
                       : stall.status === "open"
-                        ? "#1A7F5A"
+                        ? "var(--mada-success)"
                         : stall.status === "auction"
-                          ? "#0B2D39"
-                          : "#A59E90";
+                          ? "var(--mada-map-muted)"
+                          : "var(--mada-map-stroke)";
                     return (
                       <g
                         key={stall.id}
@@ -590,7 +590,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                           width={NODE_W}
                           height={NODE_H}
                           rx="2"
-                          fill={isSelected ? "#FFFDF8" : "#FBF9F4"}
+                          fill={isSelected ? "var(--mada-map-selected)" : "var(--mada-map-node)"}
                           stroke={stroke}
                           strokeWidth={isSelected ? 2 : 1.2}
                         />
