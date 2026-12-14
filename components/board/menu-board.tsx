@@ -50,7 +50,7 @@ export function MenuBoard({
       <div className="bg-gulf px-6 py-5 text-limestone sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <span className="font-mono text-sm tracking-[0.2em]">
-            MADA · مدى
+            BAHRI.AI
           </span>
           <span className="font-mono text-sm tracking-[0.15em]">
             {stall.code} · {stall.zone}
