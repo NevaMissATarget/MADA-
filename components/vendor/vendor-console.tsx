@@ -8,7 +8,7 @@ import { MenuBoard } from "@/components/board/menu-board";
 import { BoardActions } from "@/components/board/board-actions";
 import { AlertCountdown, Countdown } from "@/components/countdown";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { SPECIES, normalizeCatch, normalizeStall } from "@/lib/market-shared";
+import { SPECIES, isGoogleMapsUrl, normalizeCatch, normalizeStall } from "@/lib/market-shared";
 import { escrowPenalty, escrowTotal, round2 } from "@/lib/escrow";
 import type { Catch, Stall, StallService, StallStatus, VipLotReservation } from "@/types/database";
 
@@ -140,6 +140,7 @@ export function VendorConsole({
   const [nameEn, setNameEn] = useState("");
   const [nameAr, setNameAr] = useState("");
   const [phone, setPhone] = useState("");
+  const [setupMapsUrl, setSetupMapsUrl] = useState("");
   const [vipContacts, setVipContacts] = useState("");
   const [hoursEn, setHoursEn] = useState("06:00–14:00 · Sat–Thu");
   const [hoursAr, setHoursAr] = useState("06:00–14:00 · السبت–الخميس");
@@ -157,6 +158,8 @@ export function VendorConsole({
   // ── Contact phone & paid services state ──
   const [stallPhone, setStallPhone] = useState(myStall?.phone ?? "");
   const [phoneSaved, setPhoneSaved] = useState(false);
+  const [stallMapsUrl, setStallMapsUrl] = useState(myStall?.maps_url ?? "");
+  const [mapsSaved, setMapsSaved] = useState(false);
   const [svcNameEn, setSvcNameEn] = useState("");
   const [svcNameAr, setSvcNameAr] = useState("");
   const [svcPrice, setSvcPrice] = useState("5");
@@ -164,7 +167,8 @@ export function VendorConsole({
 
   useEffect(() => {
     setStallPhone(myStall?.phone ?? "");
-  }, [myStall?.id, myStall?.phone]);
+    setStallMapsUrl(myStall?.maps_url ?? "");
+  }, [myStall?.id, myStall?.phone, myStall?.maps_url]);
 
   // ── Manual fallback form ──
   const [manualOpen, setManualOpen] = useState(true);
@@ -359,6 +363,12 @@ export function VendorConsole({
   async function handleSetup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
+    if (setupMapsUrl.trim() && !isGoogleMapsUrl(setupMapsUrl)) {
+      setNotice(lang === "en"
+        ? "Paste a valid Google Maps share link (maps.app.goo.gl or google.com/maps)."
+        : "ألصق رابط مشاركة صالحاً من خرائط Google.");
+      return;
+    }
 
     if (createMode) {
       if (!newCode.trim() || !nameEn.trim()) {
@@ -380,6 +390,7 @@ export function VendorConsole({
               name_en: nameEn.trim(),
               name_ar: nameAr.trim() || nameEn.trim(),
               phone: phone.trim() || undefined,
+              maps_url: setupMapsUrl.trim() || null,
               hours_en: hoursEn.trim() || undefined,
               hours_ar: hoursAr.trim() || undefined,
             }),
@@ -406,6 +417,7 @@ export function VendorConsole({
             status: "open",
             quota_kg_daily: 300,
             phone: phone.trim() || null,
+            maps_url: setupMapsUrl.trim() || null,
             hours_en: hoursEn.trim() || "06:00–14:00 · Sat–Thu",
             hours_ar: hoursAr.trim() || "06:00–14:00 · السبت–الخميس",
             vip_contacts: vipContacts.trim() || null,
@@ -435,6 +447,7 @@ export function VendorConsole({
         name_en: nameEn.trim() || chosen.name_en,
         name_ar: nameAr.trim() || chosen.name_ar,
         phone: phone.trim() || chosen.phone,
+        maps_url: setupMapsUrl.trim() || chosen.maps_url || null,
         vip_contacts: vipContacts.trim(),
         hours_en: hoursEn.trim(),
         hours_ar: hoursAr.trim(),
@@ -474,8 +487,8 @@ export function VendorConsole({
 
   /* ── Daily console mutations ────────────────────────────────────────── */
 
-  async function patchStall(patch: Partial<Stall>) {
-    if (!myStall) return;
+  async function patchStall(patch: Partial<Stall>): Promise<boolean> {
+    if (!myStall) return false;
     const next = { ...myStall, ...patch };
     setMyStall(next);
     if (!demo && isSupabaseConfigured) {
@@ -485,13 +498,20 @@ export function VendorConsole({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: myStall.id, ...patch }),
         });
-        if (!res.ok) setNotice("Could not update stall.");
-        return;
+        if (!res.ok) {
+          setNotice("Could not update stall.");
+          return false;
+        }
+        return true;
       }
       const supabase = getClient();
       const { error } = await supabase.from("stalls").update(patch).eq("id", myStall.id);
-      if (error) setNotice(error.message);
+      if (error) {
+        setNotice(error.message);
+        return false;
+      }
     }
+    return true;
   }
 
   async function insertCatch(row: Partial<Catch> & { stall_id: string }) {
@@ -923,6 +943,36 @@ export function VendorConsole({
                 onChange={(e) => setPhone(e.target.value)}
               />
             </div>
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="setup-maps-url">
+                {lang === "en" ? "Google Maps location (optional)" : "موقع الكشك على خرائط Google (اختياري)"}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id="setup-maps-url"
+                  type="url"
+                  dir="ltr"
+                  inputMode="url"
+                  placeholder="https://maps.app.goo.gl/..."
+                  className="input min-w-0 flex-1 font-mono text-sm"
+                  value={setupMapsUrl}
+                  onChange={(e) => setSetupMapsUrl(e.target.value)}
+                />
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Al+Mirfa+Fish+Market"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-ghost btn-sm"
+                >
+                  {lang === "en" ? "Open Google Maps ↗" : "افتح خرائط Google ↗"}
+                </a>
+              </div>
+              <p className="mt-1 text-xs text-gulf/60">
+                {lang === "en"
+                  ? "Open Maps, select your stall's exact place, choose Share → Copy link, then paste it here. Buyers will get this exact location."
+                  : "افتح الخرائط، حدّد موقع كشكك، اختر مشاركة ← نسخ الرابط، ثم ألصقه هنا. سيصل المشترون إلى هذا الموقع مباشرة."}
+              </p>
+            </div>
             <div>
               <label className="label" htmlFor="setup-name-en">
                 {t.vendor.shopNameEn}
@@ -1151,6 +1201,71 @@ export function VendorConsole({
                       ? lang === "en" ? "Saved ✓" : "تم الحفظ ✓"
                       : lang === "en" ? "Save Number" : "حفظ الرقم"}
                   </button>
+                </div>
+              </div>
+
+              <div className="card p-5">
+                <p className="label-mono text-gulf/60">
+                  {lang === "en" ? "GOOGLE MAPS LOCATION" : "الموقع على خرائط Google"}
+                </p>
+                <p className="mt-1 text-xs text-gulf/65">
+                  {lang === "en"
+                    ? "Choose your exact stall location in Google Maps, then paste its Share link below. This link is shown to buyers."
+                    : "اختر موقع كشكك بدقة في خرائط Google، ثم ألصق رابط المشاركة أدناه ليظهر للمشترين."}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input
+                    type="url"
+                    dir="ltr"
+                    inputMode="url"
+                    placeholder="https://maps.app.goo.gl/..."
+                    className="input min-w-0 flex-1 font-mono text-sm"
+                    value={stallMapsUrl}
+                    onChange={(e) => {
+                      setStallMapsUrl(e.target.value);
+                      setMapsSaved(false);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      const value = stallMapsUrl.trim();
+                      if (value && !isGoogleMapsUrl(value)) {
+                        setNotice(lang === "en"
+                          ? "Use a Google Maps share link (maps.app.goo.gl or google.com/maps)."
+                          : "استخدم رابط مشاركة من خرائط Google.");
+                        return;
+                      }
+                      const saved = await patchStall({ maps_url: value || null });
+                      setMapsSaved(saved);
+                    }}
+                    className="btn btn-primary btn-sm"
+                  >
+                    {mapsSaved
+                      ? lang === "en" ? "Saved ✓" : "تم الحفظ ✓"
+                      : lang === "en" ? "Save Location" : "حفظ الموقع"}
+                  </button>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Al+Mirfa+Fish+Market"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-ghost btn-sm"
+                  >
+                    {lang === "en" ? "Open Google Maps ↗" : "افتح خرائط Google ↗"}
+                  </a>
+                  {stallMapsUrl && isGoogleMapsUrl(stallMapsUrl) && (
+                    <a
+                      href={stallMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-emerald underline"
+                    >
+                      {lang === "en" ? "Preview saved location ↗" : "معاينة الموقع المحفوظ ↗"}
+                    </a>
+                  )}
                 </div>
               </div>
 
