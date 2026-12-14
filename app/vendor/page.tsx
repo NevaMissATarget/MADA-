@@ -54,29 +54,57 @@ export default async function VendorPage() {
     );
   }
 
+  const service = tryAdminClient();
   const db =
-    (activeUser.role === "super_admin" ? tryAdminClient() : null) ??
-    (await createClient());
+    activeUser.role === "super_admin" && service
+      ? service
+      : await createClient();
 
-  const [{ data: stalls }, { data: catches }, { data: lotReservations }] =
-    await Promise.all([
-      db.from("stalls").select("*").order("code", { ascending: true }),
-      db
-        .from("catches")
-        .select("*")
-        .neq("status", "sold")
-        .order("price_per_kg_aed", { ascending: false }),
-      db
-        .from("vip_lot_reservations")
-        .select("*")
-        .order("created_at", { ascending: false }),
-    ]);
+  // Non-admin vendors use an explicit public/owner-safe column list. Their
+  // private VIP contact list is fetched separately by owner ID via the
+  // server-only service client, never exposed to other signed-in users.
+  const stallsQuery = activeUser.role === "super_admin"
+    ? db.from("stalls").select("*").order("code", { ascending: true })
+    : db
+        .from("stalls")
+        .select("id,code,name_en,name_ar,zone,vendor_id,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at")
+        .order("code", { ascending: true });
+
+  const [
+    { data: stalls },
+    { data: catches },
+    { data: lotReservations },
+    { data: ownedPrivateStalls },
+  ] = await Promise.all([
+    stallsQuery,
+    db
+      .from("catches")
+      .select("*")
+      .neq("status", "sold")
+      .order("price_per_kg_aed", { ascending: false }),
+    db
+      .from("vip_lot_reservations")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    activeUser.role === "vendor" && service
+      ? service.from("stalls").select("id,vip_contacts").eq("vendor_id", activeUser.id)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const privateContactsByStall = new Map<string, string | null>(
+    (ownedPrivateStalls ?? []).map((row) => [row.id, row.vip_contacts] as const),
+  );
 
   return (
     <VendorConsole
       demo={false}
       session={session}
-      stalls={(stalls ?? []).map((s) => normalizeStall(s as Stall))}
+      stalls={(stalls ?? []).map((s) =>
+        normalizeStall({
+          ...s,
+          vip_contacts: privateContactsByStall.get(s.id) ?? null,
+        } as Stall),
+      )}
       catches={(catches ?? []).map((c) => normalizeCatch(c as Catch))}
       reservations={(lotReservations ?? []) as VipLotReservation[]}
     />

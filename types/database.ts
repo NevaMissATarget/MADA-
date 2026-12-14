@@ -43,6 +43,7 @@ export type Stall = {
   vendor_id: string | null; // profiles.id of the vendor who operates it
   latitude: number;
   longitude: number;
+  maps_url?: string | null; // vendor-selected Google Maps share link, public to buyers
   status: StallStatus;
   quota_kg_daily: number | null;
   phone: string | null;

@@ -65,7 +65,7 @@ export function StallPageClient({
           </p>
         </div>
         <a
-          href={mapsDirUrl(stall.latitude, stall.longitude)}
+          href={stall.maps_url || mapsDirUrl(stall.latitude, stall.longitude)}
           target="_blank"
           rel="noopener noreferrer"
           className="btn btn-primary"

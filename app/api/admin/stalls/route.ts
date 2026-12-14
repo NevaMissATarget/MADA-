@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getActiveUser } from "@/lib/auth-session";
 import { tryAdminClient } from "@/lib/supabase/admin";
+import { isGoogleMapsUrl } from "@/lib/market-shared";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,7 @@ const CreateStallSchema = z.object({
   latitude: z.number().min(23).max(26).default(24.1014),
   longitude: z.number().min(52).max(55).default(53.4856),
   phone: z.string().trim().max(32).optional(),
+  maps_url: z.string().trim().max(2048).refine(isGoogleMapsUrl, "A valid Google Maps URL is required").nullable().optional(),
   hours_en: z.string().trim().max(80).optional(),
   hours_ar: z.string().trim().max(80).optional(),
   vip_alert_at: z.string().nullable().optional(),
@@ -34,6 +36,7 @@ const PatchStallSchema = z.object({
   name_en: z.string().trim().min(2).max(120).optional(),
   name_ar: z.string().trim().min(2).max(120).optional(),
   phone: z.string().trim().max(32).optional(),
+  maps_url: z.string().trim().max(2048).refine(isGoogleMapsUrl, "A valid Google Maps URL is required").nullable().optional(),
   hours_en: z.string().trim().max(80).optional(),
   hours_ar: z.string().trim().max(80).optional(),
   vip_contacts: z.string().trim().max(500).nullable().optional(),
@@ -71,6 +74,7 @@ export async function POST(request: Request) {
       longitude: body.longitude,
       status: "open",
       phone: body.phone ?? null,
+      maps_url: body.maps_url ?? null,
       hours_en: body.hours_en ?? "06:00–14:00 · Daily",
       hours_ar: body.hours_ar ?? "06:00–14:00 · يوميًا",
       services: body.services ?? [],

@@ -155,6 +155,7 @@ create table if not exists public.stalls (
   vendor_id        uuid references public.profiles (id) on delete set null,
   latitude         numeric(9, 6) not null,         -- around 24.1014 N
   longitude        numeric(9, 6) not null,         -- around 53.4856 E
+  maps_url         text,                           -- vendor-selected public Google Maps share link
   status           public.stall_status not null default 'open',
   quota_kg_daily   integer check (quota_kg_daily >= 0),
   phone            text,
@@ -167,6 +168,11 @@ create table if not exists public.stalls (
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
+
+-- The selected stall destination is public to buyers; only authenticated
+-- stall owners may change it through the existing owner-scoped UPDATE policy.
+grant select (maps_url) on public.stalls to anon, authenticated;
+grant update (maps_url) on public.stalls to authenticated;
 
 create index if not exists stalls_vendor_idx on public.stalls (vendor_id);
 create index if not exists stalls_status_idx on public.stalls (status);

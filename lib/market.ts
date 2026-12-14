@@ -41,7 +41,10 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
         { data: stalls, error: stallsError },
         { data: catches, error: catchesError },
       ] = await Promise.all([
-        supabase.from("stalls").select("*").order("code", { ascending: true }),
+        supabase
+          .from("stalls")
+          .select("id,code,name_en,name_ar,zone,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at")
+          .order("code", { ascending: true }),
         supabase
           .from("catches")
           .select("*")
@@ -58,7 +61,7 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
 
       if (!stallsError && !catchesError && stalls && catches) {
         return {
-          stalls: stalls.map((s) => normalizeStall(s as Stall)),
+          stalls: stalls.map((s) => normalizeStall({ ...s, vendor_id: null, vip_contacts: null } as Stall)),
           catches: catches.map((c) => normalizeCatch(c as Catch)),
           source: "supabase",
         };
