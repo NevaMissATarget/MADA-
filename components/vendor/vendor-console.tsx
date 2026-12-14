@@ -6,6 +6,7 @@ import { clearDeviceState, loadDeviceState, saveDeviceState } from "@/lib/device
 import { useLanguage } from "@/lib/i18n/language-context";
 import { MenuBoard } from "@/components/board/menu-board";
 import { BoardActions } from "@/components/board/board-actions";
+import { ReviewQrCard } from "@/components/vendor/review-qr-card";
 import { AlertCountdown, Countdown } from "@/components/countdown";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { SPECIES, isGoogleMapsUrl, normalizeCatch, normalizeStall } from "@/lib/market-shared";
@@ -1066,6 +1067,13 @@ export function VendorConsole({
                   DEMO
                 </span>
               )}
+            </div>
+
+            <div className="mt-6">
+              <ReviewQrCard
+                stallCode={myStall.code}
+                stallName={lang === "en" ? myStall.name_en : myStall.name_ar}
+              />
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">

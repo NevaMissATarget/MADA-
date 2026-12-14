@@ -307,6 +307,26 @@ create table if not exists public.vip_notifications (
 create index if not exists vip_notifications_stall_idx
   on public.vip_notifications (stall_id, created_at desc);
 
+-- ── VENDOR REVIEWS — one editable buyer review per stall ───────────────────────
+create table if not exists public.vendor_reviews (
+  id         uuid primary key default gen_random_uuid(),
+  stall_id   uuid not null references public.stalls (id) on delete cascade,
+  buyer_id   uuid not null references public.profiles (id) on delete cascade,
+  rating     smallint not null check (rating between 1 and 5),
+  comment    text not null check (char_length(btrim(comment)) between 10 and 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint vendor_reviews_one_per_buyer_per_stall unique (stall_id, buyer_id)
+);
+
+create index if not exists vendor_reviews_stall_created_idx
+  on public.vendor_reviews (stall_id, created_at desc);
+
+drop trigger if exists vendor_reviews_set_updated_at on public.vendor_reviews;
+create trigger vendor_reviews_set_updated_at
+  before update on public.vendor_reviews
+  for each row execute function public.set_updated_at();
+
 drop trigger if exists vip_lot_reservations_set_updated_at on public.vip_lot_reservations;
 create trigger vip_lot_reservations_set_updated_at
   before update on public.vip_lot_reservations
@@ -323,6 +343,7 @@ alter table public.vip_reservations    enable row level security;
 alter table public.red_crescent_ledger enable row level security;
 alter table public.vip_lot_reservations enable row level security;
 alter table public.vip_notifications    enable row level security;
+alter table public.vendor_reviews       enable row level security;
 
 -- Drop any policies from a previous run so this file can be re-run safely.
 do $$ declare p record;
@@ -331,7 +352,7 @@ begin
     select schemaname, tablename, policyname
     from pg_policies
     where schemaname = 'public'
-      and tablename in ('profiles','stalls','catches','vip_reservations','red_crescent_ledger','vip_lot_reservations','vip_notifications')
+      and tablename in ('profiles','stalls','catches','vip_reservations','red_crescent_ledger','vip_lot_reservations','vip_notifications','vendor_reviews')
   loop
     execute format('drop policy if exists %I on %I.%I', p.policyname, p.schemaname, p.tablename);
   end loop;
@@ -356,6 +377,39 @@ create policy "users can update own profile"
   on public.profiles for update
   using (id = auth.uid())
   with check (id = auth.uid());
+
+-- ── vendor_reviews ────────────────────────────────────────────────────────────
+-- Reviews are public, but only authenticated buyer accounts may create or
+-- edit one review per stall. Column grants keep the review owner and stall
+-- immutable after insertion.
+grant select on public.vendor_reviews to anon, authenticated;
+grant insert (stall_id, buyer_id, rating, comment) on public.vendor_reviews to authenticated;
+grant update (rating, comment) on public.vendor_reviews to authenticated;
+
+create policy "vendor reviews are publicly readable"
+  on public.vendor_reviews for select
+  to anon, authenticated
+  using (true);
+
+create policy "buyers can add vendor reviews"
+  on public.vendor_reviews for insert
+  to authenticated
+  with check (
+    buyer_id = (select auth.uid())
+    and public.has_role('buyer')
+  );
+
+create policy "buyers can edit their own vendor reviews"
+  on public.vendor_reviews for update
+  to authenticated
+  using (
+    buyer_id = (select auth.uid())
+    and public.has_role('buyer')
+  )
+  with check (
+    buyer_id = (select auth.uid())
+    and public.has_role('buyer')
+  );
 
 -- ── stalls ────────────────────────────────────────────────────────────────────
 create policy "stalls are viewable by everyone"
