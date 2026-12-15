@@ -695,8 +695,8 @@ export function VendorConsole({
       prev.map((c) => (c.id === id ? { ...c, status: "sold" as const } : c)),
     );
     if (!demo && isSupabaseConfigured) {
-      // Protected route: flips the catch to sold and logs the +0.50 AED
-      // Emirates Red Crescent auto-donation for the completed sale.
+      // Protected route: marks this vendor-owned catch as sold. No
+      // automatic community contribution is recorded by the demonstration.
       const res = await fetch("/api/sale/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
