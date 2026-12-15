@@ -114,7 +114,10 @@ export function Navbar() {
     router.refresh();
   }
 
-  const navLabel = (key: NavItemKey) => key === "future"\n    ? (lang === "ar" ? "مقترحات مستقبلية" : "Future proposals")\n    : t.nav[key];
+  const navLabel = (key: NavItemKey) =>
+    key === "future"
+      ? (lang === "ar" ? "مقترحات مستقبلية" : "Future proposals")
+      : t.nav[key];
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-limestone">
