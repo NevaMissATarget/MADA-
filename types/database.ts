@@ -46,11 +46,15 @@ export type Stall = {
   maps_url?: string | null; // vendor-selected Google Maps share link, public to buyers
   is_demonstration?: boolean;
   photos?: Array<{ url: string; path?: string; uploaded_at?: string }>;
+  photo_consent_at?: string | null;
+  photo_consent_by?: string | null;
   hours_confirmed_at?: string | null;
+  hours_confirmed_by?: string | null;
   contact_verification_status?: "unsubmitted" | "pending" | "approved" | "rejected";
   has_contact_number?: boolean;
   contact_verification_requested_at?: string | null;
   contact_verified_at?: string | null;
+  contact_review_note?: string | null;
   status: StallStatus;
   quota_kg_daily: number | null;
   phone: string | null;
