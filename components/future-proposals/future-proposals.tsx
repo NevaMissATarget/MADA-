@@ -32,11 +32,18 @@ const proposals = [
     arBody: "آلية مقترحة لتحويل الملاحظات الصوتية للصيادين إلى قوائم مأكولات بحرية ثنائية اللغة. وهي غير مفعّلة في العرض الحالي.",
   },
   {
+    id: "ai-recipes",
+    en: "AI seafood recipe studio",
+    ar: "استوديو وصفات المأكولات البحرية بالذكاء الاصطناعي",
+    enBody: "A possible recipe assistant that suggests seafood dishes and cooking steps. The recipe studio and AI generation are disabled in this demonstration; this card is an idea only.",
+    arBody: "مساعد محتمل لاقتراح أطباق المأكولات البحرية وخطوات الطهي. تم تعطيل استوديو الوصفات والتوليد بالذكاء الاصطناعي في هذا العرض؛ وهذه البطاقة فكرة فقط.",
+  },
+  {
     id: "community-contributions",
     en: "Community contribution programme",
     ar: "برنامج المساهمات المجتمعية",
-    enBody: "A possible future community-impact programme, subject to independent approvals and a formal written agreement with any participating organization. BAHRI.AI does not claim an official Emirates Red Crescent partnership or collect donations through this demonstration.",
-    arBody: "برنامج محتمل للأثر المجتمعي في المستقبل، ويخضع لموافقات مستقلة واتفاقية خطية رسمية مع أي جهة مشاركة. لا تدّعي BAHRI.AI وجود شراكة رسمية مع الهلال الأحمر الإماراتي ولا تجمع التبرعات من خلال هذا العرض.",
+    enBody: "A possible future community-impact programme, subject to independent approvals and a formal written agreement with any participating organization. The historical Red Crescent ledger is not an active feature: no live contribution counter, donations or payment processing operate in this demonstration, and BAHRI.AI does not claim an official Emirates Red Crescent partnership.",
+    arBody: "برنامج محتمل للأثر المجتمعي في المستقبل، ويخضع لموافقات مستقلة واتفاقية خطية رسمية مع أي جهة مشاركة. سجل الهلال الأحمر التاريخي ليس خاصية نشطة؛ ولا يعمل في هذا العرض عداد مساهمات مباشر أو تبرعات أو معالجة مدفوعات، ولا تدّعي BAHRI.AI وجود شراكة رسمية مع الهلال الأحمر الإماراتي.",
   },
 ];
 
@@ -67,7 +74,7 @@ export function FutureProposals() {
                 </h2>
               </div>
               <span className="border border-terracotta/50 px-2 py-1 label-mono text-[10px] text-terracotta">
-                {ar ? "مقترح — غير مفعّل" : "PROPOSED — NOT ACTIVE"}
+                {ar ? "فكرة تجريبية — غير مفعّلة" : "DEMO IDEA — NOT ACTIVE"}
               </span>
             </div>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-gulf/70">
