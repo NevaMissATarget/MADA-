@@ -42,7 +42,7 @@ export function StallDrawer({
       ? t.market.legend.open
       : stall.status === "closed"
         ? t.market.legend.closed
-        : t.market.legend.auction;
+        : (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل");
 
   const hours = lang === "en" ? stall.hours_en : stall.hours_ar;
   const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
@@ -275,6 +275,11 @@ export function StallDrawer({
             <p dir="ltr" className="mt-1 font-mono text-xs text-gulf/70">
               {stall.latitude.toFixed(4)}° N, {stall.longitude.toFixed(4)}° E
             </p>
+            {isDemonstration && (
+              <p className="mt-1 text-xs text-gulf/55">
+                {lang === "en" ? "General market location only; exact berth position is illustrative." : "موقع السوق العام فقط؛ موضع البساط الدقيق توضيحي."}
+              </p>
+            )}
             <a
               href={mapsUrl}
               target="_blank"
