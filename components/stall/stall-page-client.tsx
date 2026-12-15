@@ -128,6 +128,11 @@ export function StallPageClient({
           <dd dir="ltr" className="mt-1 font-mono text-sm text-gulf">
             {stall.latitude.toFixed(4)}° N, {stall.longitude.toFixed(4)}° E
           </dd>
+          {isDemonstration && (
+            <p className="mt-1 text-xs text-gulf/55">
+              {lang === "en" ? "General market location only; exact berth position is illustrative." : "موقع السوق العام فقط؛ موضع البساط الدقيق توضيحي."}
+            </p>
+          )}
         </div>
       </dl>
 
