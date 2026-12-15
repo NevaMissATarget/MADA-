@@ -5,19 +5,15 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { HarborMap } from "@/components/map/harbor-map";
 import { GstClock } from "@/components/clock";
-import { LiveCounter } from "@/components/impact/live-counter";
 import type { MarketSnapshot } from "@/lib/market";
-import type { ImpactSnapshot } from "@/lib/impact";
 
 const COORDS = "24.1014° N, 53.4856° E";
 
 export function HomePage({
   initial,
-  impact,
   isLoggedIn,
 }: {
   initial: MarketSnapshot;
-  impact: ImpactSnapshot;
   isLoggedIn: boolean;
 }) {
   const { t, lang } = useLanguage();
@@ -60,16 +56,19 @@ export function HomePage({
       title: t.nav.vendor,
       body:
         lang === "en"
-          ? "Fishermen drop a quick voice note in Arabic, Urdu, or Malayalam—BAHRI.AI translates it into bilingual menu boards and QR posters."
-          : "يسجّل الصياد ملاحظة صوتية بالعربية أو الأردية أو المالايالامية وتتحول فوراً إلى قائمة ثنائية اللغة مع رمز QR.",
-      href: "/vendor",
+          ? "Future proposal: convert fishermen’s voice notes into bilingual catch listings. This workflow is not enabled in the current demonstration."
+          : "مقترح مستقبلي: تحويل الملاحظات الصوتية للصيادين إلى قوائم صيد ثنائية اللغة. هذه الخاصية غير مفعّلة في العرض الحالي.",
+      href: "/future-proposals#voice-note-translation",
     },
     {
       id: "ledger",
       index: "04",
-      title: t.impact.heading,
-      body: t.impact.lede,
-      href: "/impact",
+      title: lang === "en" ? "Community contributions" : "المساهمات المجتمعية",
+      body:
+        lang === "en"
+          ? "Future proposal only. Any contribution programme would require separate approvals and a formal partnership before operation."
+          : "مقترح مستقبلي فقط. يتطلب أي برنامج للمساهمات موافقات منفصلة وشراكة رسمية قبل تشغيله.",
+      href: "/future-proposals#community-contributions",
     },
   ];
 
@@ -130,7 +129,15 @@ export function HomePage({
             </p>
           </div>
           <div className="px-4 py-4 sm:px-6">
-            <LiveCounter initialTotal={impact.total_aed} source={impact.source} />
+            <Link href="/future-proposals" className="group block">
+              <p className="label-mono text-gulf/50">{lang === "en" ? "ROADMAP" : "خارطة الطريق"}</p>
+              <p className="mt-1 font-mono text-sm text-gulf group-hover:text-terracotta">
+                {lang === "en" ? "Future proposals →" : "مقترحات مستقبلية ←"}
+              </p>
+              <p className="label-mono mt-0.5 text-gulf/40">
+                {lang === "en" ? "Not operational in this demo" : "غير مفعّلة في هذا العرض"}
+              </p>
+            </Link>
           </div>
         </div>
       </section>
