@@ -156,6 +156,17 @@ create table if not exists public.stalls (
   latitude         numeric(9, 6) not null,         -- around 24.1014 N
   longitude        numeric(9, 6) not null,         -- around 53.4856 E
   maps_url         text,                           -- vendor-selected public Google Maps share link
+  is_demonstration boolean not null default false,
+  photos           jsonb not null default '[]'::jsonb,
+  photo_consent_at timestamptz,
+  photo_consent_by uuid references public.profiles (id) on delete set null,
+  hours_confirmed_at timestamptz,
+  hours_confirmed_by uuid references public.profiles (id) on delete set null,
+  contact_verification_status text not null default 'unsubmitted'
+    check (contact_verification_status in ('unsubmitted', 'pending', 'approved', 'rejected')),
+  contact_verification_requested_at timestamptz,
+  contact_verified_at timestamptz,
+  contact_review_note text,
   status           public.stall_status not null default 'open',
   quota_kg_daily   integer check (quota_kg_daily >= 0),
   phone            text,
@@ -614,98 +625,60 @@ create policy "vendors log their stall notifications"
   );
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- SEED — six realistic Al Mirfa Fish Market stalls
--- (Port reference point: 24.1014° N, 53.4856° E — Al Mirfa, Al Dhafra Region)
+-- SEED — clearly labelled demonstration sellers and sample seafood listings
+-- These records are fictional demonstration data, not live market inventory.
+-- No vendor logins, real phone numbers, custom stall pins or donations are seeded.
 -- ══════════════════════════════════════════════════════════════════════════════
 
-insert into public.stalls (code, name_en, name_ar, zone, vendor_id, latitude, longitude, status, quota_kg_daily, phone, hours_en, hours_ar, vip_alert_active)
+insert into public.stalls (
+  code, name_en, name_ar, zone, vendor_id, latitude, longitude,
+  status, quota_kg_daily, phone, maps_url, hours_en, hours_ar,
+  is_demonstration, contact_verification_status
+)
 values
-  ('ST-01', 'Mirfa Central Fish Trading',           'التجارة المركزية للأسماك', 'A1', null, 24.101700, 53.485100, 'open',    400, '+971 56 410 2213', '06:00–14:00 · Sat–Thu', '06:00–14:00 · السبت–الخميس', false),
-  ('ST-02', 'Kanaad Corner — Kingfish Specialists', 'ركن الكنعد',               'A2', null, 24.101520, 53.485580, 'open',    350, '+971 55 903 7748', '05:30–13:00 · Daily',   '05:30–13:00 · يوميًا',        true),
-  ('ST-03', 'Hamour House',                         'بيت الهامور',              'A3', null, 24.101180, 53.485860, 'open',    300, '+971 50 617 3352', '06:00–15:00 · Sat–Thu', '06:00–15:00 · السبت–الخميس', false),
-  ('ST-04', 'Al Shaari Deck',                       'سطح الشعري',               'B1', null, 24.101040, 53.485320, 'auction', 500, '+971 54 228 6491', '05:00–09:00 · Sunrise auction', '05:00–09:00 · مزاد الفجر', false),
-  ('ST-05', 'Safi Sea Stand',                       'رواق الصافي البحري',       'B2', null, 24.101280, 53.486010, 'open',    250, '+971 52 744 1806', '07:00–14:00 · Sat–Thu', '07:00–14:00 · السبت–الخميس', false),
-  ('ST-06', 'Gulf Prawns Company',                  'شركة روبيان الخليج',       'B3', null, 24.101960, 53.485740, 'closed',  200, '+971 56 330 9524', 'Reopens with prawn season', 'يُفتتح مع موسم الروبيان', false)
+  ('DEMO-01', 'Sample Vendor #1', 'بائع تجريبي رقم ١', 'A1', null,
+   24.101400, 53.485600, 'open', null, null, null,
+   'DEMO HOURS · 06:00–14:00 (unconfirmed)',
+   'ساعات تجريبية · 06:00–14:00 (غير مؤكدة)', true, 'unsubmitted'),
+  ('DEMO-02', 'Sample Vendor #2', 'بائع تجريبي رقم ٢', 'B2', null,
+   24.101400, 53.485600, 'open', null, null, null,
+   'DEMO HOURS · 07:00–15:00 (unconfirmed)',
+   'ساعات تجريبية · 07:00–15:00 (غير مؤكدة)', true, 'unsubmitted'),
+  ('DEMO-03', 'Sample Vendor #3', 'بائع تجريبي رقم ٣', 'C3', null,
+   24.101400, 53.485600, 'open', null, null, null,
+   'DEMO HOURS · 06:30–14:30 (unconfirmed)',
+   'ساعات تجريبية · 06:30–14:30 (غير مؤكدة)', true, 'unsubmitted')
 on conflict (code) do nothing;
 
--- ST-02 ships with the VIP alert lit so the map's radar pulse is visible
--- from the very first load (vendors trigger their own via the vendor hub).
-
--- Today's landings — one live board row per open stall, realistic Al Mirfa
--- species and AED price points. Inserted only when the board is empty so the
--- seed stays idempotent.
-insert into public.catches (stall_id, species_en, species_ar, quantity_kg, price_per_kg_aed, grade, auction_slot, notes_en, notes_ar, is_vip, status)
-select s.id, c.species_en, c.species_ar, c.quantity_kg, c.price_per_kg_aed, c.grade, c.auction_slot, c.notes_en, c.notes_ar, c.is_vip, 'available'::public.catch_status
+-- Sample seafood rows: 2 for sample vendor 1, 1 for sample vendor 2,
+-- and 3 for sample vendor 3. Every note identifies the data as fictional.
+insert into public.catches (
+  stall_id, species_en, species_ar, quantity_kg, price_per_kg_aed,
+  grade, auction_slot, notes_en, notes_ar, is_vip, status
+)
+select
+  s.id, c.species_en, c.species_ar, c.quantity_kg, c.price_per_kg_aed,
+  'A', null,
+  'DEMONSTRATION DATA ONLY — not live market inventory.',
+  'بيانات تجريبية فقط — ليست مخزونًا فعليًا في السوق.',
+  false, 'available'::public.catch_status
 from public.stalls s
 join (values
-  ('ST-01', 'Hamour',            'هامور',  85.00,  58.00, 'A', 'sunrise auction', 'Line-caught, iced on arrival',        'صيد بالسنارة، مُثلَّج فور الوصول', false),
-  ('ST-02', 'Kingfish (Kanaad)', 'كنعد',  120.00,  27.50, 'A', 'sunrise auction', 'Large dawn catch off Al Mirfa',       'صيد الفجر الكبير قبالة المرفأ',    false),
-  ('ST-03', 'Hamour (reef)',     'هامور',  62.50,  64.00, 'B', 'noon landing',    'Reef hamour — limited VIP quota',     'هامور الشعاب — حصة VIP محدودة',    true),
-  ('ST-04', 'Shaari',            'شعري',  200.00,  16.00, 'A', 'sunrise auction', 'Bulk lot for the sunrise auction',    'كمية كبيرة لمزاد الفجر',           false),
-  ('ST-05', 'Safi',              'صافي',   90.00,  13.75, 'B', 'noon landing',    'Cleaned on request',                  'تُنظَّف عند الطلب',                 false)
-) as c (code, species_en, species_ar, quantity_kg, price_per_kg_aed, grade, auction_slot, notes_en, notes_ar, is_vip)
+  ('DEMO-01', 'Hamour', 'هامور', 42.00::numeric, 54.00::numeric),
+  ('DEMO-01', 'Kingfish (Kanaad)', 'كنعد', 28.00::numeric, 39.00::numeric),
+  ('DEMO-02', 'Prawns / Shrimp', 'روبيان', 18.00::numeric, 36.00::numeric),
+  ('DEMO-03', 'Safi (Rabbitfish)', 'صافي', 31.00::numeric, 27.00::numeric),
+  ('DEMO-03', 'Shaari (Emperor)', 'شعري', 24.00::numeric, 32.00::numeric),
+  ('DEMO-03', 'Red Snapper (Hamra)', 'حمراء', 16.00::numeric, 46.00::numeric)
+) as c (code, species_en, species_ar, quantity_kg, price_per_kg_aed)
   on c.code = s.code
 where not exists (select 1 from public.catches);
 
--- Opening ledger entries — a matched donation → distribution pair, so the
--- public ledger renders meaningfully from the first load.
-insert into public.red_crescent_ledger (entry_type, donor_id, beneficiary, amount_aed, weight_kg, species, reference, occurred_at, notes)
-select v.entry_type, null::uuid, v.beneficiary, v.amount_aed, v.weight_kg, v.species, v.reference, v.occurred_at, v.notes
-from (values
-  ('donation'::public.ledger_entry_type,
-   null::text,
-   null::text,
-   2320.00::numeric,
-   40.00::numeric,
-   'Hamour',
-   'RC-2026-00042',
-   now() - interval '3 days',
-   'Donated by a Mirfa Central Fish Trading vendor via the BAHRI.AI hub — 40 kg fresh hamour.'::text),
-  ('distribution'::public.ledger_entry_type,
-   null::text,
-   'Family programme — Al Mirfa district (Sector 3)',
-   null::numeric,
-   40.00::numeric,
-   'Hamour',
-   'RC-2026-00043',
-   now() - interval '2 days',
-   'Delivered with the Red Crescent Al Mirfa branch; 14 families.'::text)
-) as v (entry_type, donor_name, beneficiary, amount_aed, weight_kg, species, reference, occurred_at, notes)
-where not exists (select 1 from public.red_crescent_ledger);
+-- No Red Crescent donation or distribution rows are seeded. The current
+-- demonstration makes no claim of an official partnership and collects no funds.
 
--- ══════════════════════════════════════════════════════════════════════════════
--- REALTIME — stream stall and catch changes to the live harbor map
--- (requires the Supabase `supabase_realtime` publication, present by default)
--- ══════════════════════════════════════════════════════════════════════════════
+-- Realtime catch/stall feeds, VIP notifications and reservations are future
+-- proposals and are not configured as live services by this schema.
 
-do $$
-begin
-  alter publication supabase_realtime add table public.stalls;
-exception
-  when duplicate_object then null;  -- already streaming
-  when undefined_object then null;  -- no supabase_realtime publication (local postgres)
-end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.catches;
-exception
-  when duplicate_object then null;
-  when undefined_object then null;
-end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.vip_lot_reservations;
-exception
-  when duplicate_object then null;
-  when undefined_object then null;
-end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.vip_notifications;
-exception
-  when duplicate_object then null;
-  when undefined_object then null;
-end $$;
+-- Automatic realtime publishing for the market and future VIP workflows is
+-- intentionally not enabled in this demonstration.
