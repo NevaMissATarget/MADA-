@@ -24,7 +24,7 @@ export function StallPageClient({
   const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
   const verifiedContact = !isDemonstration && stall.contact_verification_status === "approved";
   const publicPhone = verifiedContact ? stall.phone : null;
-  const waDigits = publicPhone ? publicPhone.replace(/[^\\d]/g, "") : null;
+  const waDigits = publicPhone ? publicPhone.replace(/[^\d]/g, "") : null;
 
   const statusChip =
     stall.status === "closed"
