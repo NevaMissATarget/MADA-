@@ -12,11 +12,10 @@ import type { ActiveUser } from "@/lib/auth-session";
 
 const COORDS = "24.1014° N, 53.4856° E";
 
-type NavItemKey = "market" | "recipes" | "future" | "vendor";
+type NavItemKey = "market" | "future" | "vendor";
 
 const NAV_ITEMS: Array<{ key: NavItemKey; href: string }> = [
   { key: "market", href: "/#market" },
-  { key: "recipes", href: "/recipes" },
   { key: "future", href: "/future-proposals" },
   { key: "vendor", href: "/vendor" },
 ];
