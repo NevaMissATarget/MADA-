@@ -87,10 +87,9 @@ export function VendorAccessNotice() {
 }
 
 /**
- * Zero-friction vendor console: one-time stall setup, the daily open/closed
- * toggle, VIP alert, voice/text catch drop (AI-parsed) and the live menu
- * board. In demo mode (no Supabase) everything runs on local state so the
- * full flow is demonstrable in preview.
+ * Vendor workspace for stall profile management and manually-maintained
+ * seafood listings. Inactive VIP, auction and AI voice-note features are
+ * described only as future proposals.
  */
 const AUTO_AR_FISH: Array<[RegExp, string]> = [
   [/hamour|hamor|grouper/i, "هامور"],
@@ -167,7 +166,6 @@ export function VendorConsole({
   const [nameAr, setNameAr] = useState("");
   const [phone, setPhone] = useState("");
   const [setupMapsUrl, setSetupMapsUrl] = useState("");
-  const [vipContacts, setVipContacts] = useState("");
   const [hoursEn, setHoursEn] = useState("06:00–14:00 · Sat–Thu");
   const [hoursAr, setHoursAr] = useState("06:00–14:00 · السبت–الخميس");
 
@@ -514,7 +512,7 @@ export function VendorConsole({
             maps_url: setupMapsUrl.trim() || null,
             hours_en: hoursEn.trim() || "06:00–14:00 · Sat–Thu",
             hours_ar: hoursAr.trim() || "06:00–14:00 · السبت–الخميس",
-            vip_contacts: vipContacts.trim() || null,
+            vip_contacts: null,
             vip_alert_active: false,
             vip_alert_at: null,
             services: [],
@@ -542,7 +540,6 @@ export function VendorConsole({
         name_ar: nameAr.trim() || chosen.name_ar,
         phone: phone.trim() || chosen.phone,
         maps_url: setupMapsUrl.trim() || chosen.maps_url || null,
-        vip_contacts: vipContacts.trim(),
         hours_en: hoursEn.trim(),
         hours_ar: hoursAr.trim(),
       };
@@ -1233,23 +1230,6 @@ export function VendorConsole({
                 onChange={(e) => setHoursAr(e.target.value)}
               />
             </div>
-            <div className="sm:col-span-2">
-              <label className="label" htmlFor="setup-vip">
-                {t.vendor.vipContacts}
-              </label>
-              <input
-                id="setup-vip"
-                type="text"
-                dir="ltr"
-                className="input font-mono"
-                placeholder="+971 5x xxx xxxx, …"
-                value={vipContacts}
-                onChange={(e) => setVipContacts(e.target.value)}
-              />
-              <p className="mt-1 font-mono text-[11px] text-gulf/50">
-                {t.vendor.vipContactsHint}
-              </p>
-            </div>
           </div>
 
           <button type="submit" disabled={busy} className="btn btn-primary mt-6">
@@ -1797,11 +1777,11 @@ export function VendorConsole({
             <p id="stall-takedown-description" className="mt-3 text-sm leading-relaxed text-gulf/70">
               {session?.isAdmin
                 ? (lang === "en"
-                    ? "This will take the selected stall offline, hide its stall page and fish listings from the public market, and stop its active VIP alert. The stall can be reopened later."
-                    : "سيؤدي ذلك إلى إيقاف البساط المحدد وإخفاء صفحته وقوائم الأسماك من السوق العام وإيقاف تنبيه VIP النشط. يمكن إعادة فتح البساط لاحقًا.")
+                    ? "This will take the selected stall offline and hide its stall page and seafood listings from the public directory. The stall can be reopened later."
+                    : "سيؤدي ذلك إلى إيقاف البساط المحدد وإخفاء صفحته وقوائم المأكولات البحرية من الدليل العام. يمكن إعادة فتح البساط لاحقًا.")
                 : (lang === "en"
-                    ? "This will hide your stall page and fish listings from the public market and stop its active VIP alert. You can reopen the stall later from the vendor hub."
-                    : "سيؤدي ذلك إلى إخفاء صفحة البساط وقوائم الأسماك من السوق العام وإيقاف تنبيه VIP النشط. يمكنك إعادة فتحه لاحقًا من لوحة البائع.")}
+                    ? "This will hide your stall page and seafood listings from the public directory. You can reopen the stall later from the vendor hub."
+                    : "سيؤدي ذلك إلى إخفاء صفحة البساط وقوائم المأكولات البحرية من الدليل العام. يمكنك إعادة فتحه لاحقًا من لوحة البائع.")}
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button type="button" onClick={() => setShowTakeDownDialog(false)} disabled={takingDown} className="btn btn-ghost">
