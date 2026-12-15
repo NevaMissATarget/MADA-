@@ -197,9 +197,10 @@ export function VendorConsole({
   useEffect(() => {
     if (!session?.isAdmin) return;
     let cancelled = false;
-    setLoadingVerificationRequests(true);
-    void fetch("/api/admin/vendor-verification", { cache: "no-store" })
-      .then(async (response) => {
+
+    const loadVerificationRequests = async () => {
+      try {
+        const response = await fetch("/api/admin/vendor-verification", { cache: "no-store" });
         const result = (await response.json()) as {
           requests?: ContactVerificationRequest[];
           message?: string;
@@ -207,14 +208,22 @@ export function VendorConsole({
         };
         if (!response.ok) throw new Error(result.message ?? result.error ?? "Could not load verification requests.");
         if (!cancelled) setVerificationRequests(result.requests ?? []);
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!cancelled) setNotice(error instanceof Error ? error.message : "Could not load verification requests.");
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoadingVerificationRequests(false);
-      });
-    return () => { cancelled = true; };
+      }
+    };
+
+    setLoadingVerificationRequests(true);
+    void loadVerificationRequests();
+    // Keep the supervisor queue current while it is open so new vendor
+    // requests appear without requiring a full page reload.
+    const refreshId = window.setInterval(() => void loadVerificationRequests(), 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshId);
+    };
   }, [session?.isAdmin]);
 
   async function createDemoVendorAccounts() {
