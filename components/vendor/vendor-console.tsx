@@ -1575,7 +1575,7 @@ export function VendorConsole({
 
             <div className="card mt-5 border border-terracotta/50 bg-terracotta/5 p-5">
               <p className="label-mono text-terracotta">
-                {lang === "en" ? "FUTURE PROPOSAL — AI VOICE-NOTE TRANSLATION" : "مقترح مستقبلي — ترجمة الملاحظات الصوتية بالذكاء الاصطناعي"}
+                {lang === "en" ? "DEMO FEATURE FOR FUTURE — AI VOICE-NOTE TRANSLATION" : "ميزة تجريبية للمستقبل — ترجمة الملاحظات الصوتية بالذكاء الاصطناعي"}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-gulf/75">
                 {lang === "en"
