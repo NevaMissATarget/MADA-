@@ -44,6 +44,12 @@ export type Stall = {
   latitude: number;
   longitude: number;
   maps_url?: string | null; // vendor-selected Google Maps share link, public to buyers
+  is_demonstration?: boolean;
+  photos?: Array<{ url: string; path?: string; uploaded_at?: string }>;
+  hours_confirmed_at?: string | null;
+  contact_verification_status?: "unsubmitted" | "pending" | "approved" | "rejected";
+  contact_verification_requested_at?: string | null;
+  contact_verified_at?: string | null;
   status: StallStatus;
   quota_kg_daily: number | null;
   phone: string | null;
