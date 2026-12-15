@@ -44,6 +44,8 @@ export async function POST(request: Request) {
     .update({ hours_confirmed_at: now, hours_confirmed_by: user.id })
     .eq("id", body.id)
     .eq("vendor_id", user.id)
+    .eq("hours_en", current.hours_en)
+    .eq("hours_ar", current.hours_ar)
     .select("id,hours_en,hours_ar,hours_confirmed_at")
     .single();
 
