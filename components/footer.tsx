@@ -37,7 +37,7 @@ export function Footer() {
           <p dir="ltr" className="label-mono text-gulf/60 md:ms-auto md:w-fit">24.1014° N, 53.4856° E</p>
           <p className="mt-1 font-mono text-xs text-gulf/60">UTC+4 · GST</p>
           <p className="mt-4 font-mono text-xs text-gulf/50">
-            © {year} BAHRI.AI · Tadweer Hackathon
+            © {year} BAHRI.AI · Tatweer Hackathon
           </p>
         </div>
       </div>
