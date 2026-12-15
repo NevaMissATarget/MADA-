@@ -23,6 +23,21 @@ export async function POST(request: Request) {
   const admin = tryAdminClient();
   if (!admin) return NextResponse.json({ error: "service_unavailable" }, { status: 503 });
 
+  const { data: current, error: lookupError } = await admin
+    .from("stalls")
+    .select("id,hours_en,hours_ar")
+    .eq("id", body.id)
+    .eq("vendor_id", user.id)
+    .maybeSingle();
+
+  if (lookupError) {
+    return NextResponse.json({ error: "hours_confirmation_failed" }, { status: 500 });
+  }
+  if (!current) return NextResponse.json({ error: "stall_not_found" }, { status: 404 });
+  if (!current.hours_en?.trim() || !current.hours_ar?.trim()) {
+    return NextResponse.json({ error: "hours_required", message: "Save opening hours in both languages first." }, { status: 400 });
+  }
+
   const now = new Date().toISOString();
   const { data, error } = await admin
     .from("stalls")
@@ -30,17 +45,13 @@ export async function POST(request: Request) {
     .eq("id", body.id)
     .eq("vendor_id", user.id)
     .select("id,hours_en,hours_ar,hours_confirmed_at")
-    .maybeSingle();
+    .single();
 
   if (error) {
     return NextResponse.json({
       error: "confirmation_migration_required",
       message: "Apply migration-006-vendor-approval-photos.sql before confirming hours.",
     }, { status: 503 });
-  }
-  if (!data) return NextResponse.json({ error: "stall_not_found" }, { status: 404 });
-  if (!data.hours_en?.trim() || !data.hours_ar?.trim()) {
-    return NextResponse.json({ error: "hours_required", message: "Save opening hours in both languages first." }, { status: 400 });
   }
   return NextResponse.json({ ok: true, stall: data });
 }
