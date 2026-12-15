@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getActiveUser } from "@/lib/auth-session";
 import { tryAdminClient } from "@/lib/supabase/admin";
 import { isGoogleMapsUrl } from "@/lib/market-shared";
+import type { Stall } from "@/types/database";
 
 export const runtime = "nodejs";
 
@@ -145,7 +146,7 @@ export async function PATCH(request: Request) {
     (updates.hours_en !== undefined && updates.hours_en !== existing.hours_en) ||
     (updates.hours_ar !== undefined && updates.hours_ar !== existing.hours_ar);
 
-  const payload: Record<string, unknown> = { ...updates };
+  const payload: Partial<Stall> = { ...updates };
   if (hasVerificationColumns && phoneChanged) {
     Object.assign(payload, {
       contact_verification_status: "unsubmitted",
