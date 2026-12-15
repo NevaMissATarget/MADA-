@@ -26,12 +26,15 @@ export function StallPageClient({
   const publicPhone = verifiedContact ? stall.phone : null;
   const waDigits = publicPhone ? publicPhone.replace(/[^\d]/g, "") : null;
 
-  const statusChip =
-    stall.status === "closed"
+  const statusChip = isDemonstration
+    ? (lang === "en" ? "Demo status" : "حالة تجريبية")
+    : stall.status === "closed"
       ? t.market.legend.closed
       : stall.status === "auction"
         ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
-        : t.market.legend.open;
+        : stall.hours_confirmed_at
+          ? (lang === "en" ? "Vendor-confirmed open" : "مفتوح بتأكيد البائع")
+          : (lang === "en" ? "Hours unconfirmed" : "ساعات العمل غير مؤكدة");
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
@@ -48,7 +51,7 @@ export function StallPageClient({
             <span
               aria-hidden
               className={`inline-block h-2 w-2 ${
-                stall.status === "closed"
+                stall.status === "closed" || isDemonstration || !stall.hours_confirmed_at
                   ? "border border-line"
                   : stall.status === "auction"
                     ? "bg-gulf"
