@@ -1315,75 +1315,31 @@ export function VendorConsole({
                 </button>
               </div>
 
-              {/* VIP alert + priority countdown + notifications */}
               <div className="card p-6">
-                <p className="label-mono text-gulf/50">VIP</p>
-                <button
-                  type="button"
-                  onClick={() => void handleVipAlert()}
-                  aria-pressed={myStall.vip_alert_active}
-                  className={`btn mt-4 w-full ${myStall.vip_alert_active ? "btn-alert" : "btn-ghost"}`}
-                >
-                  {myStall.vip_alert_active ? t.vendor.vipAlertActive : t.vendor.vipAlert}
-                </button>
-                {myStall.vip_alert_active && myStall.vip_alert_at && (
-                  <div className="mt-3">
-                    <AlertCountdown
-                      startedISO={myStall.vip_alert_at}
-                      labels={{
-                        remaining: t.vendor.vipCountdown,
-                        closed: t.vendor.vipCountdownOver,
-                      }}
-                    />
-                  </div>
-                )}
-                <div className="mt-3">
-                  {parsedContacts.length === 0 ? (
-                    <p className="font-mono text-[11px] text-gulf/50">
-                      {t.vendor.notifyEmpty}
-                    </p>
-                  ) : (
-                    <p className="font-mono text-[11px] text-gulf/50">
-                      {t.vendor.notifyTitle} ·{" "}
-                      {t.vendor.notifyLogged.replace(
-                        "{count}",
-                        String(
-                          vipNotifications.length || parsedContacts.length,
-                        ),
-                      )}
-                    </p>
-                  )}
-                  {vipNotifications.length > 0 && (
-                    <ul className="mt-2 flex flex-col gap-1.5">
-                      {vipNotifications.map((n) => (
-                        <li key={n.id} className="flex items-center gap-2">
-                          <span dir="ltr" className="font-mono text-xs text-gulf/70">
-                            {n.contact}
-                          </span>
-                          <a
-                            href={n.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="label-mono ms-auto text-emerald underline-offset-4 hover:underline"
-                          >
-                            {t.vendor.openWa} ↗
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                <p className="label-mono text-gulf/50">
+                  {lang === "en" ? "FUTURE PROPOSAL" : "مقترح مستقبلي"}
+                </p>
+                <h3 className="mt-2 font-display text-xl text-gulf">
+                  {lang === "en" ? "VIP and auction tools" : "أدوات كبار الشخصيات والمزادات"}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-gulf/70">
+                  {lang === "en"
+                    ? "VIP alerts, live auctions, majlis reservations and related settlement flows are not active in this demonstration."
+                    : "تنبيهات كبار الشخصيات والمزادات المباشرة وحجوزات المجلس وآليات التسوية المرتبطة بها غير مفعّلة في هذا العرض."}
+                </p>
+                <Link href="/future-proposals#vip-majlis" className="label-mono mt-4 inline-block text-terracotta underline-offset-4 hover:underline">
+                  {lang === "en" ? "View proposal →" : "عرض المقترح ←"}
+                </Link>
               </div>
 
-              {/* Payout balance */}
               <div className="card p-6">
-                <p className="label-mono text-gulf/50">{t.vendor.payoutTitle}</p>
-                <p dir="ltr" className="mt-3 font-mono text-3xl text-gulf">
-                  {payoutBalance.toFixed(2)}{" "}
-                  <span className="text-base text-gulf/50">AED</span>
+                <p className="label-mono text-gulf/50">
+                  {lang === "en" ? "DEMO SCOPE" : "نطاق العرض"}
                 </p>
-                <p className="mt-3 font-mono text-[11px] text-gulf/50">
-                  {t.vendor.payoutHint}
+                <p className="mt-3 text-sm leading-relaxed text-gulf/70">
+                  {lang === "en"
+                    ? "Vendor profile details, approved contact information and seafood listings are the working demonstration features."
+                    : "تفاصيل ملف البائع ومعلومات الاتصال المعتمدة وقوائم المأكولات البحرية هي الخصائص التشغيلية المعروضة."}
                 </p>
               </div>
             </div>
@@ -1609,59 +1565,15 @@ export function VendorConsole({
             </div>
           </section>
 
-          {/* ── VIP escrow management ───────────────────────────────── */}
-          <section className="mt-10">
-            <p className="label-mono text-gulf/50">{t.vendor.escrowTitle}</p>
-            {activeEscrow.length === 0 ? (
-              <p className="mt-3 text-sm text-gulf/60">{t.vendor.escrowEmpty}</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line border-y border-line">
-                {activeEscrow.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                    <span dir="ltr" className="font-mono text-xs text-gulf/60">
-                      {r.reference}
-                    </span>
-                    <span className="text-sm font-semibold text-gulf">
-                      {r.buyer_name}
-                      {r.buyer_phone && (
-                        <span dir="ltr" className="ms-2 font-mono text-xs text-gulf/50">
-                          {r.buyer_phone}
-                        </span>
-                      )}
-                    </span>
-                    <span className="label-mono text-gulf/60">
-                      {t.vendor.escrowTotal}:{" "}
-                      <span dir="ltr" className="font-mono">
-                        {r.total_price_aed.toFixed(2)} AED
-                      </span>
-                    </span>
-                    <span className="ms-auto">
-                      <Countdown
-                        deadlineISO={r.pickup_deadline}
-                        labels={{
-                          remaining: t.escrow.remaining,
-                          closed: t.escrow.windowClosed,
-                        }}
-                      />
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void settleEscrow(r.reference, "complete")}
-                      className="btn btn-open btn-sm"
-                    >
-                      {t.vendor.escrowPickup}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void settleEscrow(r.reference, "no_show")}
-                      className="btn btn-alert btn-sm"
-                    >
-                      {t.vendor.escrowNoShow}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <section className="mt-10 border border-line bg-paper px-4 py-3">
+            <p className="label-mono text-terracotta">
+              {lang === "en" ? "FUTURE PROPOSAL — NOT ACTIVE" : "مقترح مستقبلي — غير مفعّل"}
+            </p>
+            <p className="mt-1 text-sm text-gulf/70">
+              {lang === "en"
+                ? "VIP majlis booking, escrow, late-cancellation penalties and related payments are not available in this demonstration."
+                : "حجز مجلس كبار الشخصيات والضمان وغرامات الإلغاء المتأخر والمدفوعات المرتبطة بها غير متاحة في هذا العرض."}
+            </p>
           </section>
 
           {/* ── Catch drop ─────────────────────────────────────────── */}
@@ -1672,72 +1584,19 @@ export function VendorConsole({
             </h2>
             <p className="mt-2 text-sm text-gulf/70">{t.vendor.catchLede}</p>
 
-            <form onSubmit={handleParse} className="card mt-5 p-6" noValidate>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="label label-inline" htmlFor="voice-lang">
-                  {t.vendor.langLabel}
-                </label>
-                <select
-                  id="voice-lang"
-                  value={voiceLang}
-                  onChange={(e) => setVoiceLang(e.target.value as VoiceLang)}
-                  className="input input-auto"
-                >
-                  {VOICE_LANGS.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  disabled={!speechSupported}
-                  aria-pressed={listening}
-                  className={`btn ${listening ? "btn-alert" : "btn-ghost"} ${!speechSupported ? "opacity-40" : ""}`}
-                  title={speechSupported ? t.vendor.speak : t.vendor.micUnsupported}
-                >
-                  <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-current" />
-                  {listening ? t.vendor.listening : t.vendor.speak}
-                </button>
-                {!speechSupported && (
-                  <span className="font-mono text-[11px] text-gulf/50">
-                    {t.vendor.micUnsupported}
-                  </span>
-                )}
-              </div>
-
-              <label className="label mt-5" htmlFor="vendor-note">
-                {t.vendor.noteLabel}
-              </label>
-              <textarea
-                id="vendor-note"
-                rows={3}
-                className="input"
-                placeholder={t.vendor.notePlaceholder}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button type="submit" disabled={parsing || note.trim().length < 2} className="btn btn-primary">
-                  {parsing ? t.vendor.parsing : t.vendor.parse}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setManualOpen((v) => !v)}
-                >
-                  {t.vendor.manualTitle}
-                </button>
-              </div>
-
-              {aiNotice && (
-                <p role="alert" className="mt-4 border border-line bg-limestone px-3 py-2 text-sm text-gulf/80">
-                  {aiNotice}
-                </p>
-              )}
-            </form>
+            <div className="card mt-5 border border-terracotta/50 bg-terracotta/5 p-5">
+              <p className="label-mono text-terracotta">
+                {lang === "en" ? "FUTURE PROPOSAL — AI VOICE-NOTE TRANSLATION" : "مقترح مستقبلي — ترجمة الملاحظات الصوتية بالذكاء الاصطناعي"}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-gulf/75">
+                {lang === "en"
+                  ? "Voice-note capture and automatic translation are not enabled in this demonstration. Vendors can publish seafood listings using the manual form below."
+                  : "تسجيل الملاحظات الصوتية وترجمتها تلقائيًا غير مفعّل في هذا العرض. يمكن للبائعين نشر قوائم المأكولات البحرية باستخدام النموذج اليدوي أدناه."}
+              </p>
+              <Link href="/future-proposals#voice-note-translation" className="label-mono mt-3 inline-block text-terracotta underline-offset-4 hover:underline">
+                {lang === "en" ? "View proposal →" : "عرض المقترح ←"}
+              </Link>
+            </div>
 
             {/* Parsed preview */}
             {preview && (
@@ -1779,15 +1638,6 @@ export function VendorConsole({
                     </dd>
                   </div>
                 </dl>
-                <label className="mt-4 flex items-center gap-2 text-sm text-gulf">
-                  <input
-                    type="checkbox"
-                    checked={previewVip}
-                    onChange={(e) => setPreviewVip(e.target.checked)}
-                    className="h-4 w-4 accent-[#C85A32]"
-                  />
-                  {t.vendor.vipFlag}
-                </label>
                 <button
                   type="button"
                   onClick={() => void handlePublish()}
@@ -1859,10 +1709,6 @@ export function VendorConsole({
                     <input id="m-notes-ar" dir="rtl" className="input font-arabic" value={mNotesAr} onChange={(e) => setMNotesAr(e.target.value)} />
                   </div>
                 </div>
-                <label className="mt-4 flex items-center gap-2 text-sm text-gulf">
-                  <input type="checkbox" checked={mVip} onChange={(e) => setMVip(e.target.checked)} className="h-4 w-4 accent-[#C85A32]" />
-                  {t.vendor.vipFlag}
-                </label>
                 <button type="submit" disabled={busy} className="btn btn-primary mt-4">
                   {published ? t.vendor.published : t.vendor.publish}
                 </button>
@@ -1882,11 +1728,6 @@ export function VendorConsole({
                     <span className="text-sm font-semibold text-gulf">
                       {lang === "en" ? c.species_en : c.species_ar}
                     </span>
-                    {c.is_vip && (
-                      <span className="label-mono bg-terracotta px-1.5 py-0.5 text-[10px] text-white">
-                        VIP
-                      </span>
-                    )}
                     <span className="label-mono text-gulf/60" dir="ltr">
                       {c.quantity_kg.toFixed(1)} kg · {c.grade}
                     </span>
