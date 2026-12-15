@@ -67,9 +67,9 @@ relevant, formal agreements before they can be offered.
   (**Buyer / Visitor** or **Port Vendor**) written into `profiles` by a
   `handle_new_user()` trigger.
 - `supabase/schema.sql`: `profiles`, `stalls`, `catches`,
-  `vip_reservations`, `red_crescent_ledger` — tables, Row-Level Security,
-  triggers and **seed data for 6 Al Mirfa stalls** (Hamour, Kanaad, Shaari,
-  Safi, Prawns).
+  `vip_reservations`, `red_crescent_ledger` — legacy prototype tables, Row-Level
+  Security and auth triggers. The current sample data consists of three
+  clearly-labelled demonstration stalls and six illustrative seafood listings.
 
 ## File structure
 
@@ -83,15 +83,15 @@ mada/
 ├── .env.example                      # copy to .env.local, never commit
 ├── supabase/
 │   ├── schema.sql                    # full schema (Steps 1–3): tables, RLS,
-│   │                                 # triggers, realtime, 6-stall seed
-│   ├── migration-002-step2.sql       # upgrade path: hours, VIP alert, notes
+│   │                                 # core schema and 3 demo stalls / 6 listings
+│   ├── migration-002-step2.sql       # legacy prototype upgrade (VIP/realtime)
 │   └── migration-003-step3.sql       # upgrade path: escrow + notifications
 ├── types/
 │   └── database.ts                   # hand-written DB types for the client
 ├── app/
-│   ├── globals.css                   # design tokens + map/board/escrow/recipe styles
+│   ├── globals.css                   # design tokens + directory / board styles
 │   ├── layout.tsx                    # fonts, metadata, pre-hydration dir script
-│   ├── page.tsx                      # hero + live harbor map + impact counter
+│   ├── page.tsx                      # hero + seafood seller directory
 │   ├── login/page.tsx                # sign in (Google + email/password)
 │   ├── signup/page.tsx               # join (role picker + Google + email)
 │   ├── vendor/page.tsx               # vendor hub (auth gate → console)
@@ -109,12 +109,12 @@ mada/
 │   ├── navbar.tsx                    # nav, coords, clock, lang toggle, auth state
 │   ├── footer.tsx
 │   ├── clock.tsx                     # UTC+4 (GST) clock, mono
-│   ├── countdown.tsx                 # live 30-min escrow / priority-window chips
+│   ├── countdown.tsx                 # retained prototype component; not in visitor flow
 │   ├── language-toggle.tsx           # EN ↔ العربية
 │   ├── home/home-client.tsx          # hero, map, impact widget, pillars, systems
 │   ├── map/
 │   │   ├── harbor-map.tsx            # SVG dock plan and seller directory
-│   │   └── stall-drawer.tsx          # manifest slide-over + escrow + recipes
+│   │   └── stall-drawer.tsx          # stall profile, categories, location and contact
 │   ├── escrow/reserve-panel.tsx      # retained prototype; not in visitor flow
 │   ├── impact/
 │   │   ├── impact-stats.tsx          # retained prototype; not in visitor flow
@@ -122,7 +122,7 @@ mada/
 │   ├── recipes/recipe-studio.tsx     # 3 cultural columns + search + checklist
 │   ├── board/                        # menu board + poster + actions (Step 2)
 │   ├── stall/stall-page-client.tsx   # public stall page client
-│   ├── vendor/vendor-console.tsx     # setup + console + escrow + payouts
+│   ├── vendor/vendor-console.tsx     # vendor profile and manual seafood listings
 │   └── auth/                         # AuthShell, GoogleButton, login/signup forms
 └── lib/
     ├── i18n/
@@ -130,8 +130,8 @@ mada/
     │   └── language-context.tsx      # provider, persists to localStorage
     ├── market.ts                     # server-side snapshot fetchers
     ├── market-shared.ts              # client-safe types, species, fallback seed
-    ├── escrow.ts                     # 30-min window, 50% penalty, zod contracts
-    ├── redcrescent.ts                # auto-donation writer (+0.50 / +1.00)
+    ├── escrow.ts                     # retained future-proposal prototype
+    ├── redcrescent.ts                # retained future-proposal prototype; not called
     ├── impact.ts                     # /impact aggregate snapshot
     ├── recipes.ts                    # recipe contract + GLM system prompt
     ├── recipes-fallback.ts           # curated bilingual fallback recipe sets
