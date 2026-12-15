@@ -40,8 +40,8 @@ const proposals = [
   },
   {
     id: "community-contributions",
-    en: "Community contribution programme",
-    ar: "برنامج المساهمات المجتمعية",
+    en: "Red Crescent community ledger & contributions",
+    ar: "سجل الهلال الأحمر والمساهمات المجتمعية",
     enBody: "A possible future community-impact programme, subject to independent approvals and a formal written agreement with any participating organization. The historical Red Crescent ledger is not an active feature: no live contribution counter, donations or payment processing operate in this demonstration, and BAHRI.AI does not claim an official Emirates Red Crescent partnership.",
     arBody: "برنامج محتمل للأثر المجتمعي في المستقبل، ويخضع لموافقات مستقلة واتفاقية خطية رسمية مع أي جهة مشاركة. سجل الهلال الأحمر التاريخي ليس خاصية نشطة؛ ولا يعمل في هذا العرض عداد مساهمات مباشر أو تبرعات أو معالجة مدفوعات، ولا تدّعي BAHRI.AI وجود شراكة رسمية مع الهلال الأحمر الإماراتي.",
   },
