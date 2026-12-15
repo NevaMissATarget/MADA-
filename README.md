@@ -20,9 +20,11 @@ advertised as working services in this demonstration:
 - Live morning auctions and bidding.
 - VIP majlis reservations, escrow, and cancellation penalties.
 - AI voice-note translation into seafood listings.
-- Automatic Red Crescent contributions or any related partnership or payment
-  arrangement. BAHRI.AI does not claim an official Emirates Red Crescent
-  partnership and does not collect contributions through this demonstration.
+- AI-generated seafood recipes and the recipe studio.
+- A community contribution programme. The old Red Crescent ledger is retained
+  only as historical database data; it is not displayed as a live counter and
+  no donations, payment processing or official Emirates Red Crescent
+  partnership operate in this demonstration.
 
 These proposals require separate validation, operational approvals and, where
 relevant, formal agreements before they can be offered.
@@ -51,8 +53,9 @@ relevant, formal agreements before they can be offered.
 - **Bilingual EN / AR experience**: the directory and verification controls
   retain the existing language and RTL support.
 - **Manual seafood listings**: a vendor can add fish type, quantity and price
-  through the manual listing form. Automatic catch feeds and AI voice-note
-  translation are future proposals.
+  through the manual listing form. Automatic catch feeds, AI voice-note
+  translation and AI recipe generation are future proposals. The old `/recipes`
+  page redirects to the roadmap, and its API returns HTTP 410.
 
 ## Step 1 scope (previous build)
 
@@ -97,11 +100,11 @@ mada/
 │   ├── vendor/page.tsx               # vendor hub (auth gate → console)
 │   ├── stall/[code]/page.tsx         # public stall page — QR target
 │   ├── impact/page.tsx               # redirects to future proposals
-│   ├── recipes/page.tsx              # AI recipe studio
+│   ├── recipes/page.tsx              # redirects to future proposals
 │   ├── auth/callback/route.ts        # OAuth / email-confirm code exchange
 │   └── api/
 │       ├── ai/translate-catch/route.ts  # disabled: future proposal
-│       ├── ai/recipes/route.ts          # GLM recipe studio (temp 0.4, zod)
+│       ├── ai/recipes/route.ts          # disabled: future proposal
 │       ├── vip/reserve/route.ts         # disabled: future proposal
 │       ├── vip/alert/route.ts           # disabled: future proposal
 │       └── sale/complete/route.ts       # mark a vendor-owned listing sold
@@ -119,7 +122,7 @@ mada/
 │   ├── impact/
 │   │   ├── impact-stats.tsx          # retained prototype; not in visitor flow
 │   │   └── live-counter.tsx          # retained prototype; not in visitor flow
-│   ├── recipes/recipe-studio.tsx     # 3 cultural columns + search + checklist
+│   ├── recipes/recipe-studio.tsx     # retained, inactive recipe prototype
 │   ├── board/                        # menu board + poster + actions (Step 2)
 │   ├── stall/stall-page-client.tsx   # public stall page client
 │   ├── vendor/vendor-console.tsx     # vendor profile and manual seafood listings
@@ -131,8 +134,8 @@ mada/
     ├── market.ts                     # server-side snapshot fetchers
     ├── market-shared.ts              # client-safe types, species, fallback seed
     ├── escrow.ts                     # retained future-proposal prototype
-    ├── redcrescent.ts                # retained future-proposal prototype; not called
-    ├── impact.ts                     # /impact aggregate snapshot
+    ├── redcrescent.ts                # retained legacy code; not called
+    ├── impact.ts                     # retained legacy code; not called
     ├── recipes.ts                    # recipe contract + GLM system prompt
     ├── recipes-fallback.ts           # curated bilingual fallback recipe sets
     ├── catch-parser.ts               # GLM prompt, zod contract, JSON extractor
@@ -160,7 +163,7 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | ✅ | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Public key — RLS is the boundary |
 | `SUPABASE_SERVICE_ROLE_KEY` | ❌ server only | Bypasses RLS; used only by `lib/supabase/admin.ts`, which is guarded by the `server-only` package |
-| `ZAI_API_KEY` | ❌ server only | Powers the catch parser (`app/api/ai/translate-catch`) via `glm-4.7-flash` at `https://api.z.ai/api/paas/v4/` |
+| `ZAI_API_KEY` | ❌ server only | Reserved for future AI proposals; no AI generation endpoint is active in this demonstration |
 
 `lib/supabase/client.ts` falls back to placeholder credentials when
 `.env.local` is missing so the app always builds; auth forms then show a
