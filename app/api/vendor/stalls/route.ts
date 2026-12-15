@@ -129,25 +129,37 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "stall_not_found" }, { status: 404 });
   }
 
+  // Detect whether migration 006 is installed. Until it is, keep profile
+  // edits working against the legacy columns and simply omit verification
+  // metadata that does not yet exist.
+  const { error: verificationColumnsError } = await admin
+    .from("stalls")
+    .select("contact_verification_status")
+    .eq("id", id)
+    .maybeSingle();
+  const hasVerificationColumns = !verificationColumnsError;
+
   const phoneChanged = Object.prototype.hasOwnProperty.call(updates, "phone") &&
     (updates.phone ?? null) !== (existing.phone ?? null);
   const hoursChanged =
     (updates.hours_en !== undefined && updates.hours_en !== existing.hours_en) ||
     (updates.hours_ar !== undefined && updates.hours_ar !== existing.hours_ar);
 
-  const payload = {
-    ...updates,
-    ...(phoneChanged ? {
-      contact_verification_status: "unsubmitted" as const,
+  const payload: Record<string, unknown> = { ...updates };
+  if (hasVerificationColumns && phoneChanged) {
+    Object.assign(payload, {
+      contact_verification_status: "unsubmitted",
       contact_verification_requested_at: null,
       contact_verified_at: null,
       contact_review_note: null,
-    } : {}),
-    ...(hoursChanged ? {
+    });
+  }
+  if (hasVerificationColumns && hoursChanged) {
+    Object.assign(payload, {
       hours_confirmed_at: null,
       hours_confirmed_by: null,
-    } : {}),
-  };
+    });
+  }
 
   const { data, error } = await admin
     .from("stalls")
