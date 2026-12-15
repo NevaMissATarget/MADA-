@@ -868,6 +868,7 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
                   )}
                   <p className="text-xs text-gulf/60">{copy.photoLimit}</p>
                   <input
+                    key={stall.photos?.length ?? 0}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="input"
