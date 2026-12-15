@@ -43,6 +43,11 @@ function berthFor(zone: string, index: number) {
 const NODE_W = 128;
 const NODE_H = 58;
 
+function isConfirmedOpen(stall: Stall) {
+  return stall.status === "open" && Boolean(stall.hours_confirmed_at) &&
+    !stall.is_demonstration && !stall.code.startsWith("DEMO-");
+}
+
 function truncate(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -126,7 +131,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
 
   const matches = useCallback(
     (stall: Stall) => {
-      if (availability === "open" && stall.status !== "open") return false;
+      if (availability === "open" && !isConfirmedOpen(stall)) return false;
       const { list, minP, totalKg } = stallMetrics(stall);
       if (speciesFilter && !list.some((c) => speciesKeyOfCatch(c) === speciesFilter)) {
         return false;
@@ -174,7 +179,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
       if (sortBy === "weight-desc") return mb.totalKg - ma.totalKg;
       if (sortBy === "open-first") {
         const rank = (s: Stall) =>
-          s.status === "open" ? 0 : 1;
+          isConfirmedOpen(s) ? 0 : 1;
         return rank(a) - rank(b) || a.code.localeCompare(b.code);
       }
       return 0;
@@ -200,7 +205,8 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
     setSortBy("bay");
   };
 
-  const tradingCount = stalls.filter((s) => s.status !== "closed").length;
+  const confirmedOpenCount = stalls.filter(isConfirmedOpen).length;
+  const isDemoDirectory = stalls.some((stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"));
 
   return (
     <section id="market" aria-labelledby="market-heading" className="py-10 pb-20 sm:py-12 sm:pb-24">
@@ -225,7 +231,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               {lang === "en" ? "Open All on Google Maps ↗" : "عرض الكل في خرائط جوجل ↗"}
             </a>
             <span className="label-mono text-gulf/70">
-              ${tradingCount}/${stalls.length} ${lang === "en" ? "MARKED OPEN" : "مُسجّل كمفتوح"}
+              {isDemoDirectory ? (lang === "en" ? `${stalls.length} SAMPLE STALLS · STATUS UNCONFIRMED` : `${stalls.length} أكشاك تجريبية · الحالة غير مؤكدة`) : `${confirmedOpenCount}/${stalls.length} ${lang === "en" ? "VENDOR-CONFIRMED OPEN" : "مفتوح بتأكيد البائع"}`}
             </span>
           </div>
         </div>
@@ -349,7 +355,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               >
                 {mode === "all"
                   ? (lang === "en" ? "All Stalls" : "كل الأكشاك")
-                  : (lang === "en" ? "Marked Open" : "مسجل كمفتوح")}
+                  : (lang === "en" ? "Vendor-confirmed open" : "مفتوح بتأكيد البائع")}
               </button>
             ))}
             {hasActiveFilters && (
@@ -404,7 +410,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              stall.status === "open" ? "bg-emerald" : "bg-gulf/25"
+                              isConfirmedOpen(stall) ? "bg-emerald" : "bg-gulf/25"
                             }`}
                           />
                           <span className="label-mono text-xs text-gulf">{stall.code}</span>
@@ -511,7 +517,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                     const isSelected = selectedId === stall.id;
                     const stroke = isSelected
                       ? "var(--mada-accent)"
-                      : stall.status === "open"
+                      : isConfirmedOpen(stall)
                         ? "var(--mada-success)"
                         : stall.status === "auction"
                           ? "var(--mada-map-muted)"
@@ -546,7 +552,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                           {truncate(lang === "en" ? stall.name_en : stall.name_ar, 18)}
                         </text>
                         <text x="10" y="50" className="fill-terracotta text-[9px]">
-                          {stall.status === "open" ? (lang === "en" ? "OPEN" : "مفتوح") : (lang === "en" ? "NOT ACTIVE" : "غير نشط")}
+                          {isConfirmedOpen(stall) ? (lang === "en" ? "VENDOR-CONFIRMED OPEN" : "مفتوح بتأكيد البائع") : (stall.is_demonstration || stall.code.startsWith("DEMO-") ? (lang === "en" ? "DEMO STATUS" : "حالة تجريبية") : (lang === "en" ? "NOT CONFIRMED OPEN" : "لم يتم تأكيد الفتح"))}
                         </text>
                       </g>
                     );
