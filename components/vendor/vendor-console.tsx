@@ -28,6 +28,24 @@ const VOICE_LANGS = [
 
 type VoiceLang = (typeof VOICE_LANGS)[number]["code"];
 
+type ContactVerificationRequest = {
+  id: string;
+  code: string;
+  name_en: string;
+  name_ar: string;
+  zone: string;
+  phone: string | null;
+  contact_verification_status: "pending";
+  contact_verification_requested_at: string | null;
+};
+
+type DemoVendorCredential = {
+  code: string;
+  name: string;
+  email: string;
+  password: string;
+};
+
 interface ParsedPreview {
   fish_en: string;
   fish_ar: string;
@@ -134,6 +152,11 @@ export function VendorConsole({
   const [showTakeDownDialog, setShowTakeDownDialog] = useState(false);
   const [takingDown, setTakingDown] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [verificationRequests, setVerificationRequests] = useState<ContactVerificationRequest[]>([]);
+  const [loadingVerificationRequests, setLoadingVerificationRequests] = useState(false);
+  const [demoVendorCredentials, setDemoVendorCredentials] = useState<DemoVendorCredential[] | null>(null);
+  const [creatingDemoVendors, setCreatingDemoVendors] = useState(false);
+  const [reviewingContactId, setReviewingContactId] = useState<string | null>(null);
 
   // ── Setup form state ──
   const [createMode, setCreateMode] = useState(() => stalls.filter((s) => demo || !s.vendor_id).length === 0);
@@ -172,6 +195,74 @@ export function VendorConsole({
     setStallPhone(myStall?.phone ?? "");
     setStallMapsUrl(myStall?.maps_url ?? "");
   }, [myStall?.id, myStall?.phone, myStall?.maps_url]);
+
+  useEffect(() => {
+    if (!session?.isAdmin) return;
+    let cancelled = false;
+    setLoadingVerificationRequests(true);
+    void fetch("/api/admin/vendor-verification", { cache: "no-store" })
+      .then(async (response) => {
+        const result = (await response.json()) as {
+          requests?: ContactVerificationRequest[];
+          message?: string;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(result.message ?? result.error ?? "Could not load verification requests.");
+        if (!cancelled) setVerificationRequests(result.requests ?? []);
+      })
+      .catch((error) => {
+        if (!cancelled) setNotice(error instanceof Error ? error.message : "Could not load verification requests.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingVerificationRequests(false);
+      });
+    return () => { cancelled = true; };
+  }, [session?.isAdmin]);
+
+  async function createDemoVendorAccounts() {
+    if (creatingDemoVendors) return;
+    setCreatingDemoVendors(true);
+    setNotice(null);
+    setDemoVendorCredentials(null);
+    try {
+      const response = await fetch("/api/admin/demo-vendors", { method: "POST" });
+      const result = (await response.json()) as {
+        accounts?: DemoVendorCredential[];
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !result.accounts) {
+        throw new Error(result.message ?? result.error ?? "Could not create demo vendor accounts.");
+      }
+      setDemoVendorCredentials(result.accounts);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not create demo vendor accounts.");
+    } finally {
+      setCreatingDemoVendors(false);
+    }
+  }
+
+  async function reviewVendorContact(id: string, decision: "approve" | "reject") {
+    if (reviewingContactId) return;
+    setReviewingContactId(id);
+    try {
+      const response = await fetch("/api/admin/vendor-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, decision }),
+      });
+      const result = await response.json() as { error?: string; message?: string; stall?: { id: string } };
+      if (!response.ok) throw new Error(result.message ?? result.error ?? "Review failed.");
+      setVerificationRequests((current) => current.filter((request) => request.id !== id));
+      setNotice(lang === "en"
+        ? (decision === "approve" ? "Contact number approved." : "Contact verification rejected.")
+        : (decision === "approve" ? "تمت الموافقة على رقم الاتصال." : "تم رفض التحقق من رقم الاتصال."));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Review failed.");
+    } finally {
+      setReviewingContactId(null);
+    }
+  }
 
   // ── Manual fallback form ──
   const [manualOpen, setManualOpen] = useState(true);
@@ -824,6 +915,88 @@ export function VendorConsole({
         <p role="alert" className="mt-4 border border-terracotta bg-terracotta/10 px-3 py-2 text-sm text-terracotta">
           {notice}
         </p>
+      )}
+
+      {session?.isAdmin && (
+        <section className="card mt-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="label-mono text-gulf/50">PORT SUPERVISOR</p>
+              <h2 className="mt-1 font-display text-2xl text-gulf">
+                {lang === "en" ? "Vendor verification" : "التحقق من البائعين"}
+              </h2>
+              <p className="mt-1 text-sm text-gulf/65">
+                {lang === "en"
+                  ? "Review phone numbers submitted by vendors before they appear publicly."
+                  : "راجع أرقام الهواتف التي يرسلها البائعون قبل ظهورها للعامة."}
+              </p>
+            </div>
+            <button type="button" onClick={() => void createDemoVendorAccounts()}
+              disabled={creatingDemoVendors}
+              className="btn btn-primary btn-sm">
+              {creatingDemoVendors
+                ? (lang === "en" ? "Creating accounts…" : "جارٍ إنشاء الحسابات…")
+                : (lang === "en" ? "Create 3 demo vendor logins" : "إنشاء ٣ حسابات تجريبية")}
+            </button>
+          </div>
+
+          {demoVendorCredentials && (
+            <div className="mt-4 rounded-[2px] border border-terracotta/50 bg-terracotta/5 p-3">
+              <p className="font-semibold text-gulf">
+                {lang === "en" ? "Save these passwords now — shown once only." : "احفظ كلمات المرور الآن — ستظهر مرة واحدة فقط."}
+              </p>
+              <ul className="mt-3 space-y-3">
+                {demoVendorCredentials.map((account) => (
+                  <li key={account.code} className="border-t border-line pt-2 text-xs">
+                    <p className="font-semibold text-gulf">{account.code} · {account.name}</p>
+                    <p dir="ltr" className="mt-1 font-mono text-gulf/75">{account.email}</p>
+                    <p dir="ltr" className="mt-1 break-all font-mono text-gulf">{account.password}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-5 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="label-mono text-gulf/60">
+                {lang === "en" ? "PENDING CONTACT REQUESTS" : "طلبات التحقق المعلقة"}
+              </p>
+              <span className="font-mono text-xs text-gulf/55">{verificationRequests.length}</span>
+            </div>
+            {loadingVerificationRequests ? (
+              <p className="mt-3 text-sm text-gulf/60">{lang === "en" ? "Loading requests…" : "جارٍ تحميل الطلبات…"}</p>
+            ) : verificationRequests.length === 0 ? (
+              <p className="mt-3 text-sm text-gulf/60">
+                {lang === "en" ? "There are no pending requests." : "لا توجد طلبات معلقة."}
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {verificationRequests.map((request) => (
+                  <li key={request.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-gulf">
+                        {lang === "ar" ? request.name_ar : request.name_en}
+                        <span className="ms-2 font-mono text-xs text-gulf/55">{request.code} · {request.zone}</span>
+                      </p>
+                      <p dir="ltr" className="mt-1 font-mono text-sm text-gulf/75">{request.phone ?? "—"}</p>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-sm"
+                      disabled={reviewingContactId !== null}
+                      onClick={() => void reviewVendorContact(request.id, "approve")}>
+                      {lang === "en" ? "Approve" : "موافقة"}
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm border-terracotta text-terracotta"
+                      disabled={reviewingContactId !== null}
+                      onClick={() => void reviewVendorContact(request.id, "reject")}>
+                      {lang === "en" ? "Reject" : "رفض"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
       )}
 
       {session?.isAdmin && (
