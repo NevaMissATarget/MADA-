@@ -322,7 +322,7 @@ export const dictionaries = {
 
     footer: {
       blurb:
-        "BAHRI.AI — a community layer for Al Mirfa Port: the fish market, its heritage, and the Red Crescent ledger, in Arabic and English.",
+        "BAHRI.AI — a bilingual seafood seller directory for Al Mirfa Port, with stall profiles, market location and approved vendor contact details.",
       project: "Built for the Tadweer Hackathon — Track 2: Community",
       rights: "Al Mirfa, Abu Dhabi — United Arab Emirates",
     },
