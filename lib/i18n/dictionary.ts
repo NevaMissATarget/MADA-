@@ -33,7 +33,7 @@ export const dictionaries = {
     },
 
     hero: {
-      kicker: "Tadweer Hackathon · Track 2 · Community",
+      kicker: "Tatweer Hackathon · Track 2 · Community",
       titleA: "Where the Gulf’s catch",
       titleB: "meets its community.",
       lede: "Find seafood sellers at Al Mirfa Port, view their stall profiles and market location, and contact vendors after their phone numbers are approved. The current demonstration also includes clearly labelled sample seafood listings.",
@@ -323,7 +323,7 @@ export const dictionaries = {
     footer: {
       blurb:
         "BAHRI.AI — a bilingual seafood seller directory for Al Mirfa Port, with stall profiles, market location and approved vendor contact details.",
-      project: "Built for the Tadweer Hackathon — Track 2: Community",
+      project: "Built for the Tatweer Hackathon — Track 2: Community",
       rights: "Al Mirfa, Abu Dhabi — United Arab Emirates",
     },
   },
