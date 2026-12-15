@@ -3,70 +3,56 @@
 **Tadweer Hackathon — Track 2: Community**
 Next.js (App Router, TypeScript) + Tailwind CSS v4 + Supabase.
 
-BAHRI.AI connects the Al Mirfa fish market — live catch boards, VIP majlis
-reservations and a transparent Red Crescent ledger — in **Arabic and English**.
+BAHRI.AI is a bilingual seafood seller directory for Al Mirfa Port. The
+current demonstration focuses on finding a seller, opening the stall profile,
+viewing the general market location, and contacting a vendor only after their
+contact number is approved. Sample vendors and seafood listings are labelled
+as demonstration data, not live market inventory.
 
 ---
 
-## Step 3 scope (this build — final modules)
+## Future proposals (not operational in this demonstration)
 
-- **VIP smart-routing & escrow** (`app/api/vip/reserve/route.ts`, protected,
-  zod-validated, Supabase auth with demo fallback): triggering **VIP Alert**
-  in `/vendor` opens a live **30-minute priority countdown** (terracotta chip
-  on the stall page, map drawer and vendor console) and logs one priority
-  notification per saved VIP/restaurant contact
-  (`public.vip_notifications`) with ready-to-send **wa.me deep links**.
-  Buyers reserve a VIP lot from the map drawer or `/stall/[code]` after
-  reading the escrow terms — the lot is atomically flipped
-  `available → reserved` and booked with a 30-minute pickup window. The
-  lifecycle is vendor-settled: **complete** (full total to the fisherman,
-  catch sold) or **no-show / late-cancel → 50% penalty** credited to the
-  fisherman's payout balance (`reserved → completed | no_show_penalty`,
-  shown live in the vendor console).
-- **Emirates Red Crescent micro-donations**: every transaction state change
-  auto-writes a ledger row (`lib/redcrescent.ts`) — **+0.50 AED per completed
-  fish sale** (vendor "Mark sold" goes through `app/api/sale/complete`) and
-  **+1.00 AED per collected VIP cancellation penalty**. `/impact` shows total
-  AED raised, transaction counts and recent **anonymized** entries, streaming
-  via Realtime; the home data strip carries a compact **live counter widget**.
-- **AI Multi-Cuisine Recipe Studio** (`app/api/ai/recipes/route.ts`): Z.ai
-  `glm-4.7-flash` (`https://api.z.ai/api/paas/v4/`, `process.env.ZAI_API_KEY`,
-  temperature `0.4`, zod-validated, clean curated fallback when no key is
-  set). **"Cook this fish"** on any catch listing (or visiting `/recipes`)
-  renders **three side-by-side cultural columns** — Emirates Style
-  (Machboos/Salona/Madrooba), Indian Style (coastal curries/fries), and
-  Continental Style (herb-crusted/pan-seared/meunière) — with cooking
-  duration, servings, step-by-step method, a **voice/text recipe search bar**
-  (Arabic/Urdu/Malayalam/English) and an **interactive ingredient checklist**
-  (ticks persisted per fish in localStorage).
+The following capabilities are prototypes or future concepts. They are not
+advertised as working services in this demonstration:
 
-## Step 2 scope
+- Automatic live catch updates.
+- Live morning auctions and bidding.
+- VIP majlis reservations, escrow, and cancellation penalties.
+- AI voice-note translation into seafood listings.
+- Automatic Red Crescent contributions or any related partnership or payment
+  arrangement. BAHRI.AI does not claim an official Emirates Red Crescent
+  partnership and does not collect contributions through this demonstration.
 
-- **Live interactive harbor map on `/`**: custom SVG dock plan of the Al
-  Mirfa fish market (quay, Piers A/B, moored dhows, compass) with every stall
-  from Supabase placed by zone — Open (emerald), Closed (hairline), Auction
-  (navy), **VIP Alert radar pulse** (terracotta, CSS-animated). Streamed via
-  **Supabase Realtime** (`postgres_changes` on `stalls` + `catches`).
-- **Filters**: Open now, VIP catch, and species chips (Hamour, Kingfish/Kanaad,
-  Shaari, Safi, Prawns) with live counts; non-matching berths dim out.
-- **Manifest drawer**: click a berth → slide-over (RTL-aware) with hours,
-  phone/WhatsApp, live catch rows (bilingual notes, VIP flags) and a
-  **"Navigate to stall"** Google Maps link to the berth's coordinates.
-- **Vendor hub `/vendor`**: one-time stall setup (stall number, names EN/AR,
-  phone/WhatsApp, VIP buyer contacts, opening hours) → daily console with the
-  big Open/Closed toggle, **Trigger VIP Alert**, and **Voice/Text Catch Drop**
-  in **العربية (ar-AE), اردو (ur-PK), മലയാളം (ml-IN)** and English via the Web
-  Speech API.
-- **AI catch parser** `app/api/ai/translate-catch/route.ts`: `openai` SDK →
-  `https://api.z.ai/api/paas/v4/`, model `glm-4.7-flash`, temperature `0.3`,
-  `ZAI_API_KEY` server-side only, `zod`-validated JSON
-  (`fish_en/fish_ar/qty_kg/price_aed/notes_en/notes_ar`). Without a key it
-  returns a structured 503 and the console offers an identical manual form.
-- **Bilingual poster & menu board**: `components/board/menu-board.tsx` renders
-  the EN+AR board with a locally generated **QR code** linking to
-  `/stall/[code]`; **Download poster (PNG)** draws a 2480×3508 px print-ready
-  poster on canvas (fonts awaited, Arabic shaped by the platform); **Print
-  board** prints only the board subtree.
+These proposals require separate validation, operational approvals and, where
+relevant, formal agreements before they can be offered.
+
+## Current demonstration scope
+
+- **Seafood seller directory on the homepage**: search the seller list, select
+  a stall, and open its business information.
+- **Stall profile**: bilingual business name, stall/market zone, general market
+  coordinates, vendor-maintained opening hours, seafood categories derived
+  from published listings, and supervisor-approved contact information.
+- **Contact verification**: vendors request review in Settings; the Port
+  Supervisor approves or rejects the submitted number. Unapproved contact
+  numbers are hidden from public visitors. A blue verified mark appears only
+  after approval.
+- **Operating hours confirmation**: vendors confirm the hours currently saved
+  on their stall profile. Changing the hours withdraws the previous
+  confirmation.
+- **Photographs with permission**: vendors can upload up to five JPG, PNG or
+  WebP images after confirming that they own the image or have permission to
+  publish it.
+- **Demonstration records**: three sample sellers and six sample seafood
+  listings are labelled as sample information. Their shared market-centre
+  coordinates are illustrative and are not exact stall pins. No invented
+  contact numbers, real vendor identities or photographs are supplied.
+- **Bilingual EN / AR experience**: the directory and verification controls
+  retain the existing language and RTL support.
+- **Manual seafood listings**: a vendor can add fish type, quantity and price
+  through the manual listing form. Automatic catch feeds and AI voice-note
+  translation are future proposals.
 
 ## Step 1 scope (previous build)
 
@@ -110,15 +96,15 @@ mada/
 │   ├── signup/page.tsx               # join (role picker + Google + email)
 │   ├── vendor/page.tsx               # vendor hub (auth gate → console)
 │   ├── stall/[code]/page.tsx         # public stall page — QR target
-│   ├── impact/page.tsx               # Emirates Red Crescent live ledger
+│   ├── impact/page.tsx               # redirects to future proposals
 │   ├── recipes/page.tsx              # AI recipe studio
 │   ├── auth/callback/route.ts        # OAuth / email-confirm code exchange
 │   └── api/
-│       ├── ai/translate-catch/route.ts  # GLM catch parser (temp 0.3, zod)
+│       ├── ai/translate-catch/route.ts  # disabled: future proposal
 │       ├── ai/recipes/route.ts          # GLM recipe studio (temp 0.4, zod)
-│       ├── vip/reserve/route.ts         # escrow: POST reserve + PATCH lifecycle
-│       ├── vip/alert/route.ts           # priority notifications + wa.me links
-│       └── sale/complete/route.ts       # mark sold + +0.50 AED auto-donation
+│       ├── vip/reserve/route.ts         # disabled: future proposal
+│       ├── vip/alert/route.ts           # disabled: future proposal
+│       └── sale/complete/route.ts       # mark a vendor-owned listing sold
 ├── components/
 │   ├── navbar.tsx                    # nav, coords, clock, lang toggle, auth state
 │   ├── footer.tsx
@@ -127,12 +113,12 @@ mada/
 │   ├── language-toggle.tsx           # EN ↔ العربية
 │   ├── home/home-client.tsx          # hero, map, impact widget, pillars, systems
 │   ├── map/
-│   │   ├── harbor-map.tsx            # SVG dock plan, filters, realtime sync
+│   │   ├── harbor-map.tsx            # SVG dock plan and seller directory
 │   │   └── stall-drawer.tsx          # manifest slide-over + escrow + recipes
-│   ├── escrow/reserve-panel.tsx      # VIP escrow booking (terms → countdown)
+│   ├── escrow/reserve-panel.tsx      # retained prototype; not in visitor flow
 │   ├── impact/
-│   │   ├── impact-stats.tsx          # /impact page client (realtime totals)
-│   │   └── live-counter.tsx          # compact home widget
+│   │   ├── impact-stats.tsx          # retained prototype; not in visitor flow
+│   │   └── live-counter.tsx          # retained prototype; not in visitor flow
 │   ├── recipes/recipe-studio.tsx     # 3 cultural columns + search + checklist
 │   ├── board/                        # menu board + poster + actions (Step 2)
 │   ├── stall/stall-page-client.tsx   # public stall page client
@@ -183,22 +169,20 @@ visible "Supabase is not connected yet" banner instead of failing silently.
 ### 2. Database
 
 **Fresh install:** Supabase Dashboard → **SQL Editor** → paste
-`supabase/schema.sql` → **Run**. It creates the seven tables, all RLS
-policies, the signup + updated_at triggers, adds
-`stalls`/`catches`/`vip_lot_reservations`/`vip_notifications` to the
-`supabase_realtime` publication, and seeds six stalls (`ST-01` … `ST-06`)
-with opening hours, a VIP catch and a lit VIP alert, plus today's catch
-board and two opening Red Crescent ledger entries. Idempotent — safe to
-re-run.
+`supabase/schema.sql` → **Run**. It creates the core tables, RLS
+policies and three clearly-labelled DEMO stalls with six sample seafood
+listings. It does not seed real vendor accounts, phone numbers, custom stall
+pins or Red Crescent donations.
 
-**Upgrading an existing database:**
-- Step-1 database → run `supabase/migration-002-step2.sql` (hours, VIP alert
-  columns, AI notes, realtime).
-- Step-2 database → also run `supabase/migration-003-step3.sql` (escrow
-  status enum, `vip_lot_reservations`, `vip_notifications`, their RLS
-  policies and realtime).
+**Upgrading an existing database:** the existing Step-2 / Step-3 migrations
+remain part of the historical prototype. They do not activate the future
+proposal features in this demonstration.
 
-Both migrations are idempotent.
+The profile verification and photo workflow additionally requires
+`supabase/migration-006-vendor-approval-photos.sql`. This migration is
+included in the repository but is **not automatically applied** to a live
+Supabase project. Review it and apply it only after explicit approval.
+
 
 ### 3. Google Sign-In
 
@@ -225,7 +209,7 @@ a "Confirm your email" panel is shown and the link lands on
 | Paper | `#FBF9F3` | Cards, panels, inputs |
 | Hairline | `#D6CFC2` | All 1px borders |
 | Gulf Navy | `#0B2D39` | Ink, headers, primary buttons |
-| Terracotta | `#C85A32` | VIP accents, alerts, focus rings |
+| Terracotta | `#C85A32` | Proposal labels, alerts, focus rings |
 | Sea-Emerald | `#1A7F5A` | Live/open indicators only |
 
 Corners are `rounded-none` / `rounded-[2px]`. Radius, shadow and gradient
@@ -233,25 +217,20 @@ utilities are deliberately absent from the component classes.
 
 ## Roadmap
 
-| Milestone | System | Status |
-| --- | --- | --- |
-| M1 | Foundation, design system, auth | ✅ shipped |
-| M2 | Fish Market board + live harbor map, vendor hub, AI catch drop, poster board | ✅ shipped |
-| M3 | VIP smart-routing + escrow cancellation policy, priority countdown | ✅ this build |
-| M4 | Emirates Red Crescent micro-donations (/impact + live widget) | ✅ this build |
-| M5 | AI multi-cuisine recipe studio (/recipes + Cook this fish) | ✅ this build |
-| M6 | Live Auctions | planned |
+| Area | Status |
+| --- | --- |
+| Seafood seller directory, stall details, general market location | Current demonstration |
+| Contact verification and confirmed operating hours | Implemented in branch; requires migration 006 |
+| Consented stall photographs | Implemented in branch; requires migration 006 and vendor uploads |
+| Three sample sellers and six labelled seafood listings | Added to current database |
+| Automatic live catch updates | Future proposal — not active |
+| Live morning auctions | Future proposal — not active |
+| VIP majlis reservations, escrow and penalties | Future proposal — not active |
+| AI voice-note translation | Future proposal — not active |
+| Automatic community contributions / Red Crescent arrangements | Future proposal — not active; no partnership is claimed |
 
-## How the money flows (Step 3 escrow + donations)
+## Community contributions
 
-1. Vendor fires **VIP Alert** → 30-minute priority window opens on the map,
-   stall page and console; every saved VIP/restaurant contact gets a logged
-   notification with a one-tap WhatsApp link.
-2. Buyer reserves the VIP lot (escrow terms shown first) → catch flips to
-   `reserved`, pickup deadline = now + 30 min, reference `VLR-XXXXXX`.
-3. Vendor settles: **picked up** → `completed`, fisherman's payout balance
-   += full total, catch sold, **+0.50 AED** auto-donated; **no-show or late
-   cancel** → `no_show_penalty`, payout += 50% of the total, lot re-listed,
-   **+1.00 AED** auto-donated.
-4. Every donation row lands in the public ledger; `/impact` and the home
-   widget stream the totals live.
+No automatic donations or cancellation-penalty contributions are made by this
+demonstration. Any future contribution programme would require separate
+approvals and a formal written agreement with a participating organization.
