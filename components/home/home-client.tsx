@@ -46,9 +46,11 @@ export function HomePage({
     {
       id: "recipes",
       index: "02",
-      title: t.recipes.heading,
-      body: t.recipes.lede,
-      href: "/recipes",
+      title: lang === "en" ? "AI recipe ideas" : "أفكار وصفات بالذكاء الاصطناعي",
+      body: lang === "en"
+        ? "Demo idea only. AI-generated seafood recipes are not enabled in this demonstration."
+        : "فكرة تجريبية فقط. وصفات المأكولات البحرية المولدة بالذكاء الاصطناعي غير مفعّلة في هذا العرض.",
+      href: "/future-proposals#ai-recipes",
     },
     {
       id: "vendor",
@@ -93,8 +95,8 @@ export function HomePage({
             <Link href="#market" className="btn btn-primary">
               {t.market.heading} ↓
             </Link>
-            <Link href="/recipes" className="btn btn-ghost">
-              {t.nav.recipes} →
+            <Link href="/future-proposals#ai-recipes" className="btn btn-ghost">
+              {lang === "en" ? "Demo ideas" : "أفكار تجريبية"} →
             </Link>
             {!signedIn && (
               <Link href="/signup" className="btn btn-ghost">
