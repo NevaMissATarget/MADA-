@@ -1,6 +1,6 @@
 # BAHRI.AI — Al Mirfa Port Smart Community & Heritage Hub
 
-**Tadweer Hackathon — Track 2: Community**
+**Tatweer Hackathon — Track 2: Community**
 Next.js (App Router, TypeScript) + Tailwind CSS v4 + Supabase.
 
 BAHRI.AI is a bilingual seafood seller directory for Al Mirfa Port. The
