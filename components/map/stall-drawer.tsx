@@ -46,7 +46,7 @@ export function StallDrawer({
 
   const hours = lang === "en" ? stall.hours_en : stall.hours_ar;
   const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
-  const verifiedContact = !isDemonstration && stall.contact_verification_status === "approved";
+  const verifiedContact = stall.contact_verification_status === "approved";
   const waDigits = stall.phone ? stall.phone.replace(/[^\d]/g, "") : null;
   const services = useMemo(() => stall.services ?? [], [stall.services]);
 
