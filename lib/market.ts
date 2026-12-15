@@ -56,7 +56,16 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
           .from("stalls")
           .select("id,code,name_en,name_ar,zone,latitude,longitude,maps_url,status,quota_kg_daily,phone,hours_en,hours_ar,vip_alert_active,vip_alert_at,services,created_at,updated_at")
           .order("code", { ascending: true });
-        stalls = legacy.data;
+        stalls = legacy.data?.map((stall) => ({
+          ...stall,
+          // Legacy databases do not have verification/photo columns. Use
+          // conservative defaults until migration 006 is applied.
+          is_demonstration: stall.code.startsWith("DEMO-"),
+          photos: [],
+          hours_confirmed_at: null,
+          contact_verification_status: "unsubmitted" as const,
+          contact_verified_at: null,
+        })) ?? null;
         stallsError = legacy.error;
       }
 
