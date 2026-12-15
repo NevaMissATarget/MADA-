@@ -1,16 +1,14 @@
 import { getActiveUser } from "@/lib/auth-session";
 import { getMarketSnapshot } from "@/lib/market";
-import { getImpactSnapshot } from "@/lib/impact";
 import { HomePage } from "@/components/home/home-client";
 
-// The harbor map and the impact counter must reflect live data.
+// The seller directory is refreshed dynamically; community-impact counters are not part of this demonstration.
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const [snapshot, impact, activeUser] = await Promise.all([
+  const [snapshot, activeUser] = await Promise.all([
     getMarketSnapshot(),
-    getImpactSnapshot(),
     getActiveUser(),
   ]);
-  return <HomePage initial={snapshot} impact={impact} isLoggedIn={Boolean(activeUser)} />;
+  return <HomePage initial={snapshot} isLoggedIn={Boolean(activeUser)} />;
 }

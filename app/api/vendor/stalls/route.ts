@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getActiveUser } from "@/lib/auth-session";
 import { tryAdminClient } from "@/lib/supabase/admin";
 import { isGoogleMapsUrl } from "@/lib/market-shared";
+import type { Stall } from "@/types/database";
 
 export const runtime = "nodejs";
 
@@ -115,12 +116,58 @@ export async function PATCH(request: Request) {
   }
 
   const { id, ...updates } = body;
-  const { data, error } = await admin
+  const { data: existing, error: existingError } = await admin
     .from("stalls")
-    .update(updates)
+    .select("id,phone,hours_en,hours_ar")
     .eq("id", id)
     .eq("vendor_id", user.id)
-    .select("id,code,name_en,name_ar,hours_en,hours_ar,phone,maps_url,status,vip_alert_active,vip_alert_at")
+    .maybeSingle();
+
+  if (existingError) {
+    return NextResponse.json({ error: "stall_lookup_failed" }, { status: 500 });
+  }
+  if (!existing) {
+    return NextResponse.json({ error: "stall_not_found" }, { status: 404 });
+  }
+
+  // Detect whether migration 006 is installed. Until it is, keep profile
+  // edits working against the legacy columns and simply omit verification
+  // metadata that does not yet exist.
+  const { error: verificationColumnsError } = await admin
+    .from("stalls")
+    .select("contact_verification_status")
+    .eq("id", id)
+    .maybeSingle();
+  const hasVerificationColumns = !verificationColumnsError;
+
+  const phoneChanged = Object.prototype.hasOwnProperty.call(updates, "phone") &&
+    (updates.phone ?? null) !== (existing.phone ?? null);
+  const hoursChanged =
+    (updates.hours_en !== undefined && updates.hours_en !== existing.hours_en) ||
+    (updates.hours_ar !== undefined && updates.hours_ar !== existing.hours_ar);
+
+  const payload: Partial<Stall> = { ...updates };
+  if (hasVerificationColumns && phoneChanged) {
+    Object.assign(payload, {
+      contact_verification_status: "unsubmitted",
+      contact_verification_requested_at: null,
+      contact_verified_at: null,
+      contact_review_note: null,
+    });
+  }
+  if (hasVerificationColumns && hoursChanged) {
+    Object.assign(payload, {
+      hours_confirmed_at: null,
+      hours_confirmed_by: null,
+    });
+  }
+
+  const { data, error } = await admin
+    .from("stalls")
+    .update(payload)
+    .eq("id", id)
+    .eq("vendor_id", user.id)
+    .select("*")
     .maybeSingle();
 
   if (error) {

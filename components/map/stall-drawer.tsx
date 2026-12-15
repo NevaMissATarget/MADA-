@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { ReservePanel } from "@/components/escrow/reserve-panel";
 import { CatchSellerReviews } from "@/components/reviews/catch-seller-reviews";
-import { isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Catch, Stall } from "@/types/database";
 
 /**
@@ -27,7 +25,6 @@ export function StallDrawer({
 }) {
   const { t, lang } = useLanguage();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [reservedIds, setReservedIds] = useState<Set<string>>(new Set());
   const [selectedServiceIds, setSelectedServiceIds] = useState<Set<string>>(new Set());
   const [orderKg, setOrderKg] = useState<number>(2);
 
@@ -45,9 +42,11 @@ export function StallDrawer({
       ? t.market.legend.open
       : stall.status === "closed"
         ? t.market.legend.closed
-        : t.market.legend.auction;
+        : (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل");
 
   const hours = lang === "en" ? stall.hours_en : stall.hours_ar;
+  const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
+  const verifiedContact = stall.contact_verification_status === "approved";
   const waDigits = stall.phone ? stall.phone.replace(/[^\d]/g, "") : null;
   const services = useMemo(() => stall.services ?? [], [stall.services]);
 
@@ -112,14 +111,14 @@ export function StallDrawer({
                 }`}
               />
               {stall.code} · {stall.zone} · {statusLabel}
-              {stall.vip_alert_active && (
-                <span className="ms-1 bg-terracotta px-1.5 py-0.5 font-mono text-[10px] text-white">
-                  VIP
+            </p>
+            <h3 className="mt-2 flex flex-wrap items-center gap-2 font-display text-2xl leading-tight text-gulf">
+              {lang === "en" ? stall.name_en : stall.name_ar}
+              {verifiedContact && (
+                <span title={lang === "en" ? "Port Supervisor verified contact" : "تم التحقق من جهة الاتصال بواسطة مشرف الميناء"} aria-label={lang === "en" ? "Verified contact" : "جهة اتصال موثقة"} className="inline-flex items-center justify-center text-[#2785D8]">
+                  <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1.2 2.4 2.3 1.4-.5 2.7.9 2.5-1.9 1.9-.4 2.7-2.6.7L10 18.8l-2.4-1.6-2.7.1-1.2-2.4-2.3-1.4.5-2.7L1 8.3l1.9-1.9.4-2.7 2.6-.7L10 1.4Zm-1 11.3 5-5-1.1-1.1L9 10.5 7.1 8.6 6 9.7l3 3Z"/></svg>
                 </span>
               )}
-            </p>
-            <h3 className="mt-2 font-display text-2xl leading-tight text-gulf">
-              {lang === "en" ? stall.name_en : stall.name_ar}
             </h3>
             <p className="mt-1 font-arabic text-sm text-gulf/60" dir="rtl">
               {lang === "en" ? stall.name_ar : stall.name_en}
@@ -137,11 +136,39 @@ export function StallDrawer({
         </header>
 
         <div className="flex flex-col gap-5 px-5 py-5">
+          {isDemonstration && (
+            <div role="note" className="border border-terracotta/50 bg-terracotta/5 px-3 py-2">
+              <p className="label-mono text-terracotta">
+                {lang === "en" ? "DEMONSTRATION PROFILE" : "ملف تجريبي"}
+              </p>
+              <p className="mt-1 text-xs text-gulf/70">
+                {lang === "en" ? "This is sample information, not a real seller or live market inventory." : "هذه معلومات نموذجية وليست بائعًا حقيقيًا أو مخزونًا فعليًا في السوق."}
+              </p>
+            </div>
+          )}
+
+          {stall.photos && stall.photos.length > 0 && (
+            <section>
+              <div className="grid grid-cols-2 gap-2">
+                {stall.photos.map((photo, index) => (
+                  <a key={photo.path ?? photo.url} href={photo.url} target="_blank" rel="noopener noreferrer">
+                    <img src={photo.url} alt={lang === "en" ? `Photo of ${stall.name_en}, ${index + 1}` : `صورة ${stall.name_ar} رقم ${index + 1}`} loading="lazy" className="h-32 w-full object-cover" />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Hours */}
           <section>
             <p className="label-mono text-gulf/50">{t.market.drawer.hours}</p>
             <p dir="ltr" className="mt-1 font-mono text-sm text-gulf">
               {hours}
+            </p>
+            <p className="mt-1 text-xs text-gulf/55">
+              {stall.hours_confirmed_at
+                ? (lang === "en" ? "Hours confirmed by vendor" : "ساعات العمل مؤكدة من البائع")
+                : (lang === "en" ? "Hours not yet confirmed by vendor" : "لم يؤكد البائع ساعات العمل بعد")}
             </p>
           </section>
 
@@ -150,7 +177,7 @@ export function StallDrawer({
             <p className="label-mono text-gulf/60">
               {lang === "en" ? "ADVANCE ORDERS & CONTACT" : "الطلب المسبق والتواصل"}
             </p>
-            {stall.phone ? (
+            {verifiedContact && stall.phone ? (
               <div className="mt-2 flex flex-wrap items-center gap-2.5">
                 <a
                   href={`tel:${stall.phone.replace(/\s/g, "")}`}
@@ -173,8 +200,12 @@ export function StallDrawer({
             ) : (
               <p className="mt-1.5 text-xs text-gulf/60">
                 {lang === "en"
-                  ? "Vendor has not added a mobile number yet."
-                  : "لم يضف البائع رقم هاتف بعد."}
+                  ? (stall.has_contact_number
+                    ? (stall.contact_verification_status === "rejected" ? "Contact verification was rejected; the vendor can resubmit." : "Contact details are waiting for Port Supervisor approval.")
+                    : "Vendor has not added a contact number yet.")
+                  : (stall.has_contact_number
+                    ? (stall.contact_verification_status === "rejected" ? "تم رفض التحقق ويمكن للبائع إعادة الإرسال." : "بيانات الاتصال بانتظار موافقة مشرف الميناء.")
+                    : "لم يضف البائع رقم اتصال بعد.")}
               </p>
             )}
           </section>
@@ -248,6 +279,11 @@ export function StallDrawer({
             <p dir="ltr" className="mt-1 font-mono text-xs text-gulf/70">
               {stall.latitude.toFixed(4)}° N, {stall.longitude.toFixed(4)}° E
             </p>
+            {isDemonstration && (
+              <p className="mt-1 text-xs text-gulf/55">
+                {lang === "en" ? "General market location only; exact berth position is illustrative." : "موقع السوق العام فقط؛ موضع البساط الدقيق توضيحي."}
+              </p>
+            )}
             <a
               href={mapsUrl}
               target="_blank"
@@ -261,8 +297,20 @@ export function StallDrawer({
           {/* Live catch */}
           <section>
             <p className="label-mono mb-2 text-gulf/50">
-              {t.market.drawer.liveCatch}
+              {lang === "en" ? (isDemonstration ? "SAMPLE SEAFOOD LISTINGS" : "SEAFOOD LISTINGS") : (isDemonstration ? "قوائم أسماك تجريبية" : "قوائم المأكولات البحرية")}
             </p>
+            {isDemonstration && (
+              <p className="mb-3 text-xs font-medium text-terracotta">
+                {lang === "en" ? "DEMONSTRATION DATA ONLY — NOT LIVE MARKET INVENTORY" : "بيانات تجريبية فقط — ليست مخزونًا فعليًا في السوق"}
+              </p>
+            )}
+            {catches.length > 0 && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                {Array.from(new Set(catches.map((item) => lang === "en" ? item.species_en : item.species_ar))).map((category) => (
+                  <span key={category} className="border border-line px-2 py-1 text-xs text-gulf/75">{category}</span>
+                ))}
+              </div>
+            )}
             {catches.length === 0 ? (
               <p className="text-sm text-gulf/60">{t.market.drawer.noCatch}</p>
             ) : (
@@ -277,29 +325,8 @@ export function StallDrawer({
                       >
                         {t.recipes.heading} →
                       </Link>
-                      {c.is_vip && c.status === "reserved" && !reservedIds.has(c.id) && (
-                        <span className="label-mono bg-emerald px-1.5 py-0.5 text-[10px] text-white">
-                          {t.escrow.booked}
-                        </span>
-                      )}
                     </div>
-                    {c.is_vip && (c.status === "available" || reservedIds.has(c.id)) && (
-                      <div className="mt-3 w-full">
-                        <ReservePanel
-                          lot={c}
-                          stall={stall}
-                          demo={!isSupabaseConfigured}
-                          onStatusChange={(s) => {
-                            setReservedIds((prev) => {
-                              const next = new Set(prev);
-                              if (s === "reserved") next.add(c.id);
-                              else next.delete(c.id);
-                              return next;
-                            });
-                          }}
-                        />
-                      </div>
-                    )}
+
                   </li>
                 ))}
               </ul>

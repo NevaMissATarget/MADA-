@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   SPECIES,
   mapsAllStallsUrl,
@@ -47,9 +47,8 @@ function truncate(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-type RealtimeState = "off" | "connecting" | "on";
 type MapViewMode = "dock" | "google";
-type AvailabilityFilter = "all" | "open" | "auction" | "vip";
+type AvailabilityFilter = "all" | "open";
 type SortMode = "bay" | "price-asc" | "price-desc" | "weight-desc" | "open-first";
 
 export function HarborMap({ initial }: { initial: MarketSnapshot }) {
@@ -69,9 +68,6 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
   const [mapMode, setMapMode] = useState<MapViewMode>("dock");
   const [mapFocusStallId, setMapFocusStallId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [realtime, setRealtime] = useState<RealtimeState>(
-    isSupabaseConfigured ? "connecting" : "off",
-  );
 
   useEffect(() => {
     if (isSupabaseConfigured) return;
@@ -84,51 +80,6 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
     window.addEventListener("mada:device-state-updated", syncFromDevice);
     return () => {
       window.removeEventListener("mada:device-state-updated", syncFromDevice);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured) return;
-    const supabase = createClient();
-
-    const channel = supabase
-      .channel("mada-market-map")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "stalls" },
-        (payload) => {
-          const next = (payload.new ?? null) as Stall | null;
-          const previous = (payload.old ?? null) as Stall | null;
-          if (payload.eventType === "DELETE" || !next?.id) {
-            setStalls((current) => current.filter((s) => s.id !== previous?.id));
-            return;
-          }
-          setStalls((current) =>
-            [...current.filter((s) => s.id !== next.id), next].sort((a, b) =>
-              a.code.localeCompare(b.code),
-            ),
-          );
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "catches" },
-        (payload) => {
-          const next = (payload.new ?? null) as Catch | null;
-          const previous = (payload.old ?? null) as Catch | null;
-          if (payload.eventType === "DELETE" || !next?.id) {
-            setCatches((current) => current.filter((c) => c.id !== previous?.id));
-            return;
-          }
-          setCatches((current) => [...current.filter((c) => c.id !== next.id), next]);
-        },
-      )
-      .subscribe((status) => {
-        setRealtime(status === "SUBSCRIBED" ? "on" : "connecting");
-      });
-
-    return () => {
-      void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -176,11 +127,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
   const matches = useCallback(
     (stall: Stall) => {
       if (availability === "open" && stall.status !== "open") return false;
-      if (availability === "auction" && stall.status !== "auction") return false;
       const { list, minP, totalKg } = stallMetrics(stall);
-      if (availability === "vip" && !stall.vip_alert_active && !list.some((c) => c.is_vip)) {
-        return false;
-      }
       if (speciesFilter && !list.some((c) => speciesKeyOfCatch(c) === speciesFilter)) {
         return false;
       }
@@ -227,7 +174,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
       if (sortBy === "weight-desc") return mb.totalKg - ma.totalKg;
       if (sortBy === "open-first") {
         const rank = (s: Stall) =>
-          s.status === "open" ? 0 : s.status === "auction" ? 1 : 2;
+          s.status === "open" ? 0 : 1;
         return rank(a) - rank(b) || a.code.localeCompare(b.code);
       }
       return 0;
@@ -261,7 +208,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
           <div>
             <p className="label-mono text-terracotta">
-              {lang === "en" ? "LIVE HARBOUR DIRECTORY" : "دليل الميناء المباشر"}
+              {lang === "en" ? "SEAFOOD SELLER DIRECTORY" : "دليل بائعي المأكولات البحرية"}
             </p>
             <h2 id="market-heading" className="font-display text-3xl text-gulf sm:text-4xl">
               {t.market.heading}
@@ -277,23 +224,26 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
             >
               {lang === "en" ? "Open All on Google Maps ↗" : "عرض الكل في خرائط جوجل ↗"}
             </a>
-            <span className="label-mono inline-flex items-center gap-2 text-gulf/70">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  realtime === "on"
-                    ? "bg-emerald"
-                    : realtime === "connecting"
-                      ? "bg-terracotta"
-                      : "bg-gulf/35"
-                }`}
-              />
-              {realtime === "on"
-                ? t.market.realtimeOn
-                : `${tradingCount}/${stalls.length} ${lang === "en" ? "TRADING" : "مفتوح"}`}
+            <span className="label-mono text-gulf/70">
+              ${tradingCount}/${stalls.length} ${lang === "en" ? "MARKED OPEN" : "مُسجّل كمفتوح"}
             </span>
           </div>
         </div>
 
+        {stalls.some((stall) => stall.is_demonstration || stall.code.startsWith("DEMO-")) && (
+          <div role="note" className="mt-5 border border-terracotta/50 bg-terracotta/5 px-4 py-3">
+            <p className="label-mono text-terracotta">
+              {lang === "en" ? "DEMONSTRATION DIRECTORY" : "دليل تجريبي"}
+            </p>
+            <p className="mt-1 text-sm text-gulf/75">
+              {lang === "en"
+                ? "Sample vendors and seafood listings are shown for demonstration only. They are not real sellers or live market inventory."
+                : "يتم عرض بائعين وقوائم مأكولات بحرية نموذجية لأغراض العرض فقط. ليست بائعين حقيقيين أو مخزونًا فعليًا في السوق."}
+            </p>
+          </div>
+        )}
+
+        {/* Current directory data is loaded when the page opens; automatic live catch feeds are a future proposal. */}
         {/* Enhanced Browsing & Filter Bar */}
         <div className="mt-5 space-y-3 border border-line bg-paper p-4">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
@@ -390,7 +340,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               })}
             </select>
             <span className="mx-1 h-4 w-px bg-line" />
-            {(["all", "open", "auction", "vip"] as AvailabilityFilter[]).map((mode) => (
+            {(["all", "open"] as AvailabilityFilter[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
@@ -398,16 +348,8 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                 className={`chip ${availability === mode ? "chip-active" : ""}`}
               >
                 {mode === "all"
-                  ? lang === "en"
-                    ? "All Status"
-                    : "كل الحالات"
-                  : mode === "open"
-                    ? t.market.filters.openNow
-                    : mode === "auction"
-                      ? lang === "en"
-                        ? "Auction"
-                        : "مزاد"
-                      : t.market.filters.vipCatch}
+                  ? (lang === "en" ? "All Stalls" : "كل الأكشاك")
+                  : (lang === "en" ? "Marked Open" : "مسجل كمفتوح")}
               </button>
             ))}
             {hasActiveFilters && (
@@ -428,7 +370,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
           <div className="flex max-h-[460px] flex-col border border-line bg-paper">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <span className="label-mono text-gulf/70">
-                {lang === "en" ? "LIVE STALL DIRECTORY" : "دليل الأكشاك المباشر"}
+                {lang === "en" ? "STALL DIRECTORY" : "دليل الأكشاك"}
               </span>
               <span className="label-mono text-gulf/60">
                 {filteredStalls.length} / {stalls.length}
@@ -462,19 +404,18 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              stall.vip_alert_active
-                                ? "bg-terracotta"
-                                : stall.status === "open"
-                                  ? "bg-emerald"
-                                  : stall.status === "auction"
-                                    ? "bg-gulf"
-                                    : "bg-gulf/25"
+                              stall.status === "open" ? "bg-emerald" : "bg-gulf/25"
                             }`}
                           />
                           <span className="label-mono text-xs text-gulf">{stall.code}</span>
                           <span className="text-sm font-medium text-gulf">
                             {lang === "en" ? stall.name_en : stall.name_ar}
                           </span>
+                          {!stall.is_demonstration && stall.contact_verification_status === "approved" && (
+                            <span title={lang === "en" ? "Supervisor-verified contact" : "جهة اتصال موثقة بواسطة المشرف"} className="text-[#2785D8]" aria-label={lang === "en" ? "Verified contact" : "جهة اتصال موثقة"}>
+                              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1.2 2.4 2.3 1.4-.5 2.7.9 2.5-1.9 1.9-.4 2.7-2.6.7L10 18.8l-2.4-1.6-2.7.1-1.2-2.4-2.3-1.4.5-2.7L1 8.3l1.9-1.9.4-2.7 2.6-.7L10 1.4Zm-1 11.3 5-5-1.1-1.1L9 10.5 7.1 8.6 6 9.7l3 3Z"/></svg>
+                            </span>
+                          )}
                         </div>
                         <span className="label-mono text-[11px] text-gulf/60">
                           {stall.zone}
@@ -525,7 +466,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                       : "border border-line bg-limestone text-gulf hover:border-gulf"
                   }`}
                 >
-                  {lang === "en" ? "Google Maps (Live)" : "خرائط جوجل (مباشر)"}
+                  {lang === "en" ? "Google Maps" : "خرائط جوجل"}
                 </button>
               </div>
               <span dir="ltr" className="label-mono text-[11px] text-gulf/65">
@@ -605,7 +546,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                           {truncate(lang === "en" ? stall.name_en : stall.name_ar, 18)}
                         </text>
                         <text x="10" y="50" className="fill-terracotta text-[9px]">
-                          {stall.status.toUpperCase()}
+                          {stall.status === "open" ? (lang === "en" ? "OPEN" : "مفتوح") : (lang === "en" ? "NOT ACTIVE" : "غير نشط")}
                         </text>
                       </g>
                     );

@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s · BAHRI.AI",
   },
   description:
-    "BAHRI.AI connects the Al Mirfa fish market — live catch boards, VIP majlis reservations and a transparent Red Crescent ledger — in Arabic and English. Tadweer Hackathon, Track 2: Community.",
+    "BAHRI.AI is a bilingual seafood seller directory for Al Mirfa Port, with stall profiles, market location and supervisor-approved vendor contact details. Tatweer Hackathon, Track 2: Community.",
 };
 
 /*

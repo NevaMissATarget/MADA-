@@ -28,6 +28,12 @@ type StallSettings = {
   hours_ar: string;
   phone: string | null;
   maps_url: string | null;
+  photos?: Array<{ url: string; path?: string; uploaded_at?: string }>;
+  photo_consent_at?: string | null;
+  hours_confirmed_at?: string | null;
+  contact_verification_status?: "unsubmitted" | "pending" | "approved" | "rejected";
+  contact_verification_requested_at?: string | null;
+  contact_verified_at?: string | null;
 };
 
 type SettingsResponse = {
@@ -51,6 +57,11 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
   const [hoursAr, setHoursAr] = useState("");
   const [phone, setPhone] = useState("");
   const [mapsUrl, setMapsUrl] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPermission, setPhotoPermission] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [verifyingContact, setVerifyingContact] = useState(false);
+  const [confirmingHours, setConfirmingHours] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savingAccount, setSavingAccount] = useState(false);
   const [savingStall, setSavingStall] = useState(false);
@@ -131,6 +142,23 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           nameRequired: "يرجى إدخال الاسم المعروض.",
           mapInvalid: "أدخل رابط مشاركة صالحًا من خرائط Google يبدأ بـ HTTPS.",
           stallSaved: "تم حفظ بيانات البساط.",
+          contactStatus: "حالة التحقق من جهة الاتصال",
+          contactUnsubmitted: "لم يتم إرسال طلب التحقق",
+          contactPending: "بانتظار موافقة مشرف الميناء",
+          contactApproved: "تم التحقق من رقم الاتصال",
+          contactRejected: "تم رفض طلب التحقق. حدّث الرقم وأعد الإرسال.",
+          requestContactVerification: "طلب التحقق من رقم الهاتف",
+          savePhoneFirst: "احفظ رقم الهاتف قبل طلب التحقق.",
+          confirmHours: "تأكيد ساعات العمل",
+          hoursConfirmed: "أكدت ساعات العمل",
+          saveHoursFirst: "احفظ ساعات العمل باللغتين قبل تأكيدها.",
+          photosTitle: "صور البساط",
+          photoPermission: "أؤكد أنني أملك هذه الصورة أو لدي إذن بنشرها.",
+          choosePhoto: "اختيار صورة",
+          uploadPhoto: "رفع الصورة",
+          photoLimit: "يمكن إضافة خمس صور كحد أقصى. JPG أو PNG أو WebP حتى 5 ميجابايت.",
+          photoUploaded: "تم رفع الصورة.",
+          photoConsentRequired: "يرجى تأكيد ملكية الصورة أو الحصول على إذن قبل رفعها.",
           failed: "تعذر حفظ الإعدادات. حاول مرة أخرى.",
         }
       : {
@@ -199,6 +227,23 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
           nameRequired: "Please enter a display name.",
           mapInvalid: "Enter a valid HTTPS Google Maps share link.",
           stallSaved: "Stall details saved.",
+          contactStatus: "Contact verification status",
+          contactUnsubmitted: "Verification has not been requested",
+          contactPending: "Awaiting Port Supervisor approval",
+          contactApproved: "Contact number verified",
+          contactRejected: "Verification was rejected. Update the number and submit again.",
+          requestContactVerification: "Request phone verification",
+          savePhoneFirst: "Save your phone number before requesting verification.",
+          confirmHours: "Confirm operating hours",
+          hoursConfirmed: "Operating hours confirmed by vendor",
+          saveHoursFirst: "Save both language versions of your hours before confirming them.",
+          photosTitle: "Stall photographs",
+          photoPermission: "I confirm that I own this photo or have permission to publish it.",
+          choosePhoto: "Choose photo",
+          uploadPhoto: "Upload photo",
+          photoLimit: "Up to five photos. JPG, PNG or WebP, maximum 5 MB each.",
+          photoUploaded: "Photo uploaded.",
+          photoConsentRequired: "Confirm photo ownership or permission before uploading.",
           failed: "Could not save settings. Please try again.",
         };
 
@@ -327,6 +372,113 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
       setNoticeIsError(true);
     } finally {
       setSavingStall(false);
+    }
+  }
+
+  async function requestContactVerification() {
+    if (!stall || verifyingContact) return;
+    if (!phone.trim() || phone.trim() !== (stall.phone ?? "")) {
+      setNotice(copy.savePhoneFirst);
+      setNoticeIsError(true);
+      return;
+    }
+    setVerifyingContact(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/vendor/stalls/contact-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: stall.id }),
+      });
+      const result = (await response.json()) as {
+        stall?: Partial<StallSettings>;
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !result.stall) {
+        throw new Error(result.message ?? result.error ?? "verification_request_failed");
+      }
+      setStall({ ...stall, ...result.stall });
+      setNotice(copy.contactPending);
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.failed);
+      setNoticeIsError(true);
+    } finally {
+      setVerifyingContact(false);
+    }
+  }
+
+  async function confirmOperatingHours() {
+    if (!stall || confirmingHours) return;
+    if (hoursEn.trim() !== stall.hours_en || hoursAr.trim() !== stall.hours_ar) {
+      setNotice(copy.saveHoursFirst);
+      setNoticeIsError(true);
+      return;
+    }
+    setConfirmingHours(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/vendor/stalls/hours-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: stall.id }),
+      });
+      const result = (await response.json()) as {
+        stall?: Partial<StallSettings>;
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !result.stall) {
+        throw new Error(result.message ?? result.error ?? "hours_confirmation_failed");
+      }
+      setStall({ ...stall, ...result.stall });
+      setNotice(copy.hoursConfirmed);
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.failed);
+      setNoticeIsError(true);
+    } finally {
+      setConfirmingHours(false);
+    }
+  }
+
+  async function uploadStallPhoto() {
+    if (!stall || !photoFile || uploadingPhoto) return;
+    if (!photoPermission) {
+      setNotice(copy.photoConsentRequired);
+      setNoticeIsError(true);
+      return;
+    }
+    setUploadingPhoto(true);
+    setNotice("");
+    try {
+      const formData = new FormData();
+      formData.set("stall_id", stall.id);
+      formData.set("photo_permission_confirmed", "true");
+      formData.set("photo", photoFile);
+      const response = await fetch("/api/vendor/stalls/photos", {
+        method: "POST",
+        body: formData,
+      });
+      const result = (await response.json()) as {
+        photos?: StallSettings["photos"];
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !result.photos) {
+        throw new Error(result.message ?? result.error ?? "photo_upload_failed");
+      }
+      setStall({ ...stall, photos: result.photos });
+      setPhotoFile(null);
+      setPhotoPermission(false);
+      setNotice(copy.photoUploaded);
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : copy.failed);
+      setNoticeIsError(true);
+    } finally {
+      setUploadingPhoto(false);
     }
   }
 
@@ -660,6 +812,80 @@ export function SettingsClient({ user }: { user: SettingsUser }) {
                       </a>
                     )}
                   </div>
+                </div>
+                <div className="rounded-[2px] border border-line bg-paper p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="label-mono text-gulf/60">{copy.contactStatus}</p>
+                    {stall.contact_verification_status === "approved" ? (
+                      <span className="inline-flex items-center gap-1 text-sm font-medium text-[#2785D8]">
+                        <span aria-hidden>✓</span>{copy.contactApproved}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gulf/65">
+                        {stall.contact_verification_status === "pending"
+                          ? copy.contactPending
+                          : stall.contact_verification_status === "rejected"
+                            ? copy.contactRejected
+                            : copy.contactUnsubmitted}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void requestContactVerification()}
+                    disabled={verifyingContact || stall.contact_verification_status === "pending" || stall.contact_verification_status === "approved" || phone.trim() !== (stall.phone ?? "") || !phone.trim()}
+                  >
+                    {verifyingContact ? copy.saving : copy.requestContactVerification}
+                  </button>
+                </div>
+                <div className="rounded-[2px] border border-line bg-paper p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="label-mono text-gulf/60">{copy.hoursEn} / {copy.hoursAr}</p>
+                    <span className="text-xs text-gulf/65">
+                      {stall.hours_confirmed_at ? copy.hoursConfirmed : copy.saveHoursFirst}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void confirmOperatingHours()}
+                    disabled={confirmingHours || !stall.hours_en?.trim() || !stall.hours_ar?.trim() || hoursEn.trim() !== stall.hours_en || hoursAr.trim() !== stall.hours_ar}
+                  >
+                    {confirmingHours ? copy.saving : copy.confirmHours}
+                  </button>
+                </div>
+                <div className="rounded-[2px] border border-line bg-paper p-4 space-y-3">
+                  <p className="label-mono text-gulf/60">{copy.photosTitle}</p>
+                  {stall.photos && stall.photos.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {stall.photos.map((photo, index) => (
+                        <a key={photo.path ?? photo.url} href={photo.url} target="_blank" rel="noopener noreferrer" className="block">
+                          <img src={photo.url} alt={`Stall photograph ${index + 1}`} className="h-28 w-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-gulf/60">{copy.photoLimit}</p>
+                  <input
+                    key={stall.photos?.length ?? 0}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="input"
+                    onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)}
+                  />
+                  <label className="flex items-start gap-2 text-xs text-gulf/75">
+                    <input type="checkbox" checked={photoPermission} onChange={(event) => setPhotoPermission(event.target.checked)} className="mt-0.5" />
+                    <span>{copy.photoPermission}</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void uploadStallPhoto()}
+                    disabled={!photoFile || !photoPermission || uploadingPhoto || (stall.photos?.length ?? 0) >= 5}
+                  >
+                    {uploadingPhoto ? copy.saving : copy.uploadPhoto}
+                  </button>
                 </div>
                 <button type="submit" className="btn btn-primary" disabled={savingStall || loading}>
                   {savingStall ? copy.saving : copy.saveStall}

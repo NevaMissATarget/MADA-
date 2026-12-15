@@ -28,6 +28,24 @@ const VOICE_LANGS = [
 
 type VoiceLang = (typeof VOICE_LANGS)[number]["code"];
 
+type ContactVerificationRequest = {
+  id: string;
+  code: string;
+  name_en: string;
+  name_ar: string;
+  zone: string;
+  phone: string | null;
+  contact_verification_status: "pending";
+  contact_verification_requested_at: string | null;
+};
+
+type DemoVendorCredential = {
+  code: string;
+  name: string;
+  email: string;
+  password: string;
+};
+
 interface ParsedPreview {
   fish_en: string;
   fish_ar: string;
@@ -69,10 +87,9 @@ export function VendorAccessNotice() {
 }
 
 /**
- * Zero-friction vendor console: one-time stall setup, the daily open/closed
- * toggle, VIP alert, voice/text catch drop (AI-parsed) and the live menu
- * board. In demo mode (no Supabase) everything runs on local state so the
- * full flow is demonstrable in preview.
+ * Vendor workspace for stall profile management and manually-maintained
+ * seafood listings. Inactive VIP, auction and AI voice-note features are
+ * described only as future proposals.
  */
 const AUTO_AR_FISH: Array<[RegExp, string]> = [
   [/hamour|hamor|grouper/i, "هامور"],
@@ -134,6 +151,11 @@ export function VendorConsole({
   const [showTakeDownDialog, setShowTakeDownDialog] = useState(false);
   const [takingDown, setTakingDown] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [verificationRequests, setVerificationRequests] = useState<ContactVerificationRequest[]>([]);
+  const [loadingVerificationRequests, setLoadingVerificationRequests] = useState(false);
+  const [demoVendorCredentials, setDemoVendorCredentials] = useState<DemoVendorCredential[] | null>(null);
+  const [creatingDemoVendors, setCreatingDemoVendors] = useState(false);
+  const [reviewingContactId, setReviewingContactId] = useState<string | null>(null);
 
   // ── Setup form state ──
   const [createMode, setCreateMode] = useState(() => stalls.filter((s) => demo || !s.vendor_id).length === 0);
@@ -144,7 +166,6 @@ export function VendorConsole({
   const [nameAr, setNameAr] = useState("");
   const [phone, setPhone] = useState("");
   const [setupMapsUrl, setSetupMapsUrl] = useState("");
-  const [vipContacts, setVipContacts] = useState("");
   const [hoursEn, setHoursEn] = useState("06:00–14:00 · Sat–Thu");
   const [hoursAr, setHoursAr] = useState("06:00–14:00 · السبت–الخميس");
 
@@ -172,6 +193,83 @@ export function VendorConsole({
     setStallPhone(myStall?.phone ?? "");
     setStallMapsUrl(myStall?.maps_url ?? "");
   }, [myStall?.id, myStall?.phone, myStall?.maps_url]);
+
+  useEffect(() => {
+    if (!session?.isAdmin) return;
+    let cancelled = false;
+
+    const loadVerificationRequests = async () => {
+      try {
+        const response = await fetch("/api/admin/vendor-verification", { cache: "no-store" });
+        const result = (await response.json()) as {
+          requests?: ContactVerificationRequest[];
+          message?: string;
+          error?: string;
+        };
+        if (!response.ok) throw new Error(result.message ?? result.error ?? "Could not load verification requests.");
+        if (!cancelled) setVerificationRequests(result.requests ?? []);
+      } catch (error) {
+        if (!cancelled) setNotice(error instanceof Error ? error.message : "Could not load verification requests.");
+      } finally {
+        if (!cancelled) setLoadingVerificationRequests(false);
+      }
+    };
+
+    setLoadingVerificationRequests(true);
+    void loadVerificationRequests();
+    // Keep the supervisor queue current while it is open so new vendor
+    // requests appear without requiring a full page reload.
+    const refreshId = window.setInterval(() => void loadVerificationRequests(), 15000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshId);
+    };
+  }, [session?.isAdmin]);
+
+  async function createDemoVendorAccounts() {
+    if (creatingDemoVendors) return;
+    setCreatingDemoVendors(true);
+    setNotice(null);
+    setDemoVendorCredentials(null);
+    try {
+      const response = await fetch("/api/admin/demo-vendors", { method: "POST" });
+      const result = (await response.json()) as {
+        accounts?: DemoVendorCredential[];
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok || !result.accounts) {
+        throw new Error(result.message ?? result.error ?? "Could not create demo vendor accounts.");
+      }
+      setDemoVendorCredentials(result.accounts);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not create demo vendor accounts.");
+    } finally {
+      setCreatingDemoVendors(false);
+    }
+  }
+
+  async function reviewVendorContact(id: string, decision: "approve" | "reject") {
+    if (reviewingContactId) return;
+    setReviewingContactId(id);
+    try {
+      const response = await fetch("/api/admin/vendor-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, decision }),
+      });
+      const result = await response.json() as { error?: string; message?: string; stall?: { id: string } };
+      if (!response.ok) throw new Error(result.message ?? result.error ?? "Review failed.");
+      setVerificationRequests((current) => current.filter((request) => request.id !== id));
+      setNotice(lang === "en"
+        ? (decision === "approve" ? "Contact number approved." : "Contact verification rejected.")
+        : (decision === "approve" ? "تمت الموافقة على رقم الاتصال." : "تم رفض التحقق من رقم الاتصال."));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Review failed.");
+    } finally {
+      setReviewingContactId(null);
+    }
+  }
 
   // ── Manual fallback form ──
   const [manualOpen, setManualOpen] = useState(true);
@@ -423,7 +521,7 @@ export function VendorConsole({
             maps_url: setupMapsUrl.trim() || null,
             hours_en: hoursEn.trim() || "06:00–14:00 · Sat–Thu",
             hours_ar: hoursAr.trim() || "06:00–14:00 · السبت–الخميس",
-            vip_contacts: vipContacts.trim() || null,
+            vip_contacts: null,
             vip_alert_active: false,
             vip_alert_at: null,
             services: [],
@@ -451,7 +549,6 @@ export function VendorConsole({
         name_ar: nameAr.trim() || chosen.name_ar,
         phone: phone.trim() || chosen.phone,
         maps_url: setupMapsUrl.trim() || chosen.maps_url || null,
-        vip_contacts: vipContacts.trim(),
         hours_en: hoursEn.trim(),
         hours_ar: hoursAr.trim(),
       };
@@ -607,8 +704,8 @@ export function VendorConsole({
       prev.map((c) => (c.id === id ? { ...c, status: "sold" as const } : c)),
     );
     if (!demo && isSupabaseConfigured) {
-      // Protected route: flips the catch to sold and logs the +0.50 AED
-      // Emirates Red Crescent auto-donation for the completed sale.
+      // Protected route: marks this vendor-owned catch as sold. No
+      // automatic community contribution is recorded by the demonstration.
       const res = await fetch("/api/sale/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -824,6 +921,88 @@ export function VendorConsole({
         <p role="alert" className="mt-4 border border-terracotta bg-terracotta/10 px-3 py-2 text-sm text-terracotta">
           {notice}
         </p>
+      )}
+
+      {session?.isAdmin && (
+        <section className="card mt-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="label-mono text-gulf/50">PORT SUPERVISOR</p>
+              <h2 className="mt-1 font-display text-2xl text-gulf">
+                {lang === "en" ? "Vendor verification" : "التحقق من البائعين"}
+              </h2>
+              <p className="mt-1 text-sm text-gulf/65">
+                {lang === "en"
+                  ? "Review phone numbers submitted by vendors before they appear publicly."
+                  : "راجع أرقام الهواتف التي يرسلها البائعون قبل ظهورها للعامة."}
+              </p>
+            </div>
+            <button type="button" onClick={() => void createDemoVendorAccounts()}
+              disabled={creatingDemoVendors}
+              className="btn btn-primary btn-sm">
+              {creatingDemoVendors
+                ? (lang === "en" ? "Creating accounts…" : "جارٍ إنشاء الحسابات…")
+                : (lang === "en" ? "Create 3 demo vendor logins" : "إنشاء ٣ حسابات تجريبية")}
+            </button>
+          </div>
+
+          {demoVendorCredentials && (
+            <div className="mt-4 rounded-[2px] border border-terracotta/50 bg-terracotta/5 p-3">
+              <p className="font-semibold text-gulf">
+                {lang === "en" ? "Save these passwords now — shown once only." : "احفظ كلمات المرور الآن — ستظهر مرة واحدة فقط."}
+              </p>
+              <ul className="mt-3 space-y-3">
+                {demoVendorCredentials.map((account) => (
+                  <li key={account.code} className="border-t border-line pt-2 text-xs">
+                    <p className="font-semibold text-gulf">{account.code} · {account.name}</p>
+                    <p dir="ltr" className="mt-1 font-mono text-gulf/75">{account.email}</p>
+                    <p dir="ltr" className="mt-1 break-all font-mono text-gulf">{account.password}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-5 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="label-mono text-gulf/60">
+                {lang === "en" ? "PENDING CONTACT REQUESTS" : "طلبات التحقق المعلقة"}
+              </p>
+              <span className="font-mono text-xs text-gulf/55">{verificationRequests.length}</span>
+            </div>
+            {loadingVerificationRequests ? (
+              <p className="mt-3 text-sm text-gulf/60">{lang === "en" ? "Loading requests…" : "جارٍ تحميل الطلبات…"}</p>
+            ) : verificationRequests.length === 0 ? (
+              <p className="mt-3 text-sm text-gulf/60">
+                {lang === "en" ? "There are no pending requests." : "لا توجد طلبات معلقة."}
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line">
+                {verificationRequests.map((request) => (
+                  <li key={request.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-gulf">
+                        {lang === "ar" ? request.name_ar : request.name_en}
+                        <span className="ms-2 font-mono text-xs text-gulf/55">{request.code} · {request.zone}</span>
+                      </p>
+                      <p dir="ltr" className="mt-1 font-mono text-sm text-gulf/75">{request.phone ?? "—"}</p>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-sm"
+                      disabled={reviewingContactId !== null}
+                      onClick={() => void reviewVendorContact(request.id, "approve")}>
+                      {lang === "en" ? "Approve" : "موافقة"}
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm border-terracotta text-terracotta"
+                      disabled={reviewingContactId !== null}
+                      onClick={() => void reviewVendorContact(request.id, "reject")}>
+                      {lang === "en" ? "Reject" : "رفض"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
       )}
 
       {session?.isAdmin && (
@@ -1060,23 +1239,6 @@ export function VendorConsole({
                 onChange={(e) => setHoursAr(e.target.value)}
               />
             </div>
-            <div className="sm:col-span-2">
-              <label className="label" htmlFor="setup-vip">
-                {t.vendor.vipContacts}
-              </label>
-              <input
-                id="setup-vip"
-                type="text"
-                dir="ltr"
-                className="input font-mono"
-                placeholder="+971 5x xxx xxxx, …"
-                value={vipContacts}
-                onChange={(e) => setVipContacts(e.target.value)}
-              />
-              <p className="mt-1 font-mono text-[11px] text-gulf/50">
-                {t.vendor.vipContactsHint}
-              </p>
-            </div>
           </div>
 
           <button type="submit" disabled={busy} className="btn btn-primary mt-6">
@@ -1142,75 +1304,31 @@ export function VendorConsole({
                 </button>
               </div>
 
-              {/* VIP alert + priority countdown + notifications */}
               <div className="card p-6">
-                <p className="label-mono text-gulf/50">VIP</p>
-                <button
-                  type="button"
-                  onClick={() => void handleVipAlert()}
-                  aria-pressed={myStall.vip_alert_active}
-                  className={`btn mt-4 w-full ${myStall.vip_alert_active ? "btn-alert" : "btn-ghost"}`}
-                >
-                  {myStall.vip_alert_active ? t.vendor.vipAlertActive : t.vendor.vipAlert}
-                </button>
-                {myStall.vip_alert_active && myStall.vip_alert_at && (
-                  <div className="mt-3">
-                    <AlertCountdown
-                      startedISO={myStall.vip_alert_at}
-                      labels={{
-                        remaining: t.vendor.vipCountdown,
-                        closed: t.vendor.vipCountdownOver,
-                      }}
-                    />
-                  </div>
-                )}
-                <div className="mt-3">
-                  {parsedContacts.length === 0 ? (
-                    <p className="font-mono text-[11px] text-gulf/50">
-                      {t.vendor.notifyEmpty}
-                    </p>
-                  ) : (
-                    <p className="font-mono text-[11px] text-gulf/50">
-                      {t.vendor.notifyTitle} ·{" "}
-                      {t.vendor.notifyLogged.replace(
-                        "{count}",
-                        String(
-                          vipNotifications.length || parsedContacts.length,
-                        ),
-                      )}
-                    </p>
-                  )}
-                  {vipNotifications.length > 0 && (
-                    <ul className="mt-2 flex flex-col gap-1.5">
-                      {vipNotifications.map((n) => (
-                        <li key={n.id} className="flex items-center gap-2">
-                          <span dir="ltr" className="font-mono text-xs text-gulf/70">
-                            {n.contact}
-                          </span>
-                          <a
-                            href={n.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="label-mono ms-auto text-emerald underline-offset-4 hover:underline"
-                          >
-                            {t.vendor.openWa} ↗
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                <p className="label-mono text-gulf/50">
+                  {lang === "en" ? "FUTURE PROPOSAL" : "مقترح مستقبلي"}
+                </p>
+                <h3 className="mt-2 font-display text-xl text-gulf">
+                  {lang === "en" ? "VIP and auction tools" : "أدوات كبار الشخصيات والمزادات"}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-gulf/70">
+                  {lang === "en"
+                    ? "VIP alerts, live auctions, majlis reservations and related settlement flows are not active in this demonstration."
+                    : "تنبيهات كبار الشخصيات والمزادات المباشرة وحجوزات المجلس وآليات التسوية المرتبطة بها غير مفعّلة في هذا العرض."}
+                </p>
+                <Link href="/future-proposals#vip-majlis" className="label-mono mt-4 inline-block text-terracotta underline-offset-4 hover:underline">
+                  {lang === "en" ? "View proposal →" : "عرض المقترح ←"}
+                </Link>
               </div>
 
-              {/* Payout balance */}
               <div className="card p-6">
-                <p className="label-mono text-gulf/50">{t.vendor.payoutTitle}</p>
-                <p dir="ltr" className="mt-3 font-mono text-3xl text-gulf">
-                  {payoutBalance.toFixed(2)}{" "}
-                  <span className="text-base text-gulf/50">AED</span>
+                <p className="label-mono text-gulf/50">
+                  {lang === "en" ? "DEMO SCOPE" : "نطاق العرض"}
                 </p>
-                <p className="mt-3 font-mono text-[11px] text-gulf/50">
-                  {t.vendor.payoutHint}
+                <p className="mt-3 text-sm leading-relaxed text-gulf/70">
+                  {lang === "en"
+                    ? "Vendor profile details, approved contact information and seafood listings are the working demonstration features."
+                    : "تفاصيل ملف البائع ومعلومات الاتصال المعتمدة وقوائم المأكولات البحرية هي الخصائص التشغيلية المعروضة."}
                 </p>
               </div>
             </div>
@@ -1436,59 +1554,15 @@ export function VendorConsole({
             </div>
           </section>
 
-          {/* ── VIP escrow management ───────────────────────────────── */}
-          <section className="mt-10">
-            <p className="label-mono text-gulf/50">{t.vendor.escrowTitle}</p>
-            {activeEscrow.length === 0 ? (
-              <p className="mt-3 text-sm text-gulf/60">{t.vendor.escrowEmpty}</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line border-y border-line">
-                {activeEscrow.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                    <span dir="ltr" className="font-mono text-xs text-gulf/60">
-                      {r.reference}
-                    </span>
-                    <span className="text-sm font-semibold text-gulf">
-                      {r.buyer_name}
-                      {r.buyer_phone && (
-                        <span dir="ltr" className="ms-2 font-mono text-xs text-gulf/50">
-                          {r.buyer_phone}
-                        </span>
-                      )}
-                    </span>
-                    <span className="label-mono text-gulf/60">
-                      {t.vendor.escrowTotal}:{" "}
-                      <span dir="ltr" className="font-mono">
-                        {r.total_price_aed.toFixed(2)} AED
-                      </span>
-                    </span>
-                    <span className="ms-auto">
-                      <Countdown
-                        deadlineISO={r.pickup_deadline}
-                        labels={{
-                          remaining: t.escrow.remaining,
-                          closed: t.escrow.windowClosed,
-                        }}
-                      />
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void settleEscrow(r.reference, "complete")}
-                      className="btn btn-open btn-sm"
-                    >
-                      {t.vendor.escrowPickup}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void settleEscrow(r.reference, "no_show")}
-                      className="btn btn-alert btn-sm"
-                    >
-                      {t.vendor.escrowNoShow}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <section className="mt-10 border border-line bg-paper px-4 py-3">
+            <p className="label-mono text-terracotta">
+              {lang === "en" ? "FUTURE PROPOSAL — NOT ACTIVE" : "مقترح مستقبلي — غير مفعّل"}
+            </p>
+            <p className="mt-1 text-sm text-gulf/70">
+              {lang === "en"
+                ? "VIP majlis booking, escrow, late-cancellation penalties and related payments are not available in this demonstration."
+                : "حجز مجلس كبار الشخصيات والضمان وغرامات الإلغاء المتأخر والمدفوعات المرتبطة بها غير متاحة في هذا العرض."}
+            </p>
           </section>
 
           {/* ── Catch drop ─────────────────────────────────────────── */}
@@ -1499,72 +1573,19 @@ export function VendorConsole({
             </h2>
             <p className="mt-2 text-sm text-gulf/70">{t.vendor.catchLede}</p>
 
-            <form onSubmit={handleParse} className="card mt-5 p-6" noValidate>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="label label-inline" htmlFor="voice-lang">
-                  {t.vendor.langLabel}
-                </label>
-                <select
-                  id="voice-lang"
-                  value={voiceLang}
-                  onChange={(e) => setVoiceLang(e.target.value as VoiceLang)}
-                  className="input input-auto"
-                >
-                  {VOICE_LANGS.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  disabled={!speechSupported}
-                  aria-pressed={listening}
-                  className={`btn ${listening ? "btn-alert" : "btn-ghost"} ${!speechSupported ? "opacity-40" : ""}`}
-                  title={speechSupported ? t.vendor.speak : t.vendor.micUnsupported}
-                >
-                  <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-current" />
-                  {listening ? t.vendor.listening : t.vendor.speak}
-                </button>
-                {!speechSupported && (
-                  <span className="font-mono text-[11px] text-gulf/50">
-                    {t.vendor.micUnsupported}
-                  </span>
-                )}
-              </div>
-
-              <label className="label mt-5" htmlFor="vendor-note">
-                {t.vendor.noteLabel}
-              </label>
-              <textarea
-                id="vendor-note"
-                rows={3}
-                className="input"
-                placeholder={t.vendor.notePlaceholder}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button type="submit" disabled={parsing || note.trim().length < 2} className="btn btn-primary">
-                  {parsing ? t.vendor.parsing : t.vendor.parse}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setManualOpen((v) => !v)}
-                >
-                  {t.vendor.manualTitle}
-                </button>
-              </div>
-
-              {aiNotice && (
-                <p role="alert" className="mt-4 border border-line bg-limestone px-3 py-2 text-sm text-gulf/80">
-                  {aiNotice}
-                </p>
-              )}
-            </form>
+            <div className="card mt-5 border border-terracotta/50 bg-terracotta/5 p-5">
+              <p className="label-mono text-terracotta">
+                {lang === "en" ? "DEMO FEATURE FOR FUTURE — AI VOICE-NOTE TRANSLATION" : "ميزة تجريبية للمستقبل — ترجمة الملاحظات الصوتية بالذكاء الاصطناعي"}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-gulf/75">
+                {lang === "en"
+                  ? "Voice-note capture and automatic translation are not enabled in this demonstration. Vendors can publish seafood listings using the manual form below."
+                  : "تسجيل الملاحظات الصوتية وترجمتها تلقائيًا غير مفعّل في هذا العرض. يمكن للبائعين نشر قوائم المأكولات البحرية باستخدام النموذج اليدوي أدناه."}
+              </p>
+              <Link href="/future-proposals#voice-note-translation" className="label-mono mt-3 inline-block text-terracotta underline-offset-4 hover:underline">
+                {lang === "en" ? "View proposal →" : "عرض المقترح ←"}
+              </Link>
+            </div>
 
             {/* Parsed preview */}
             {preview && (
@@ -1606,15 +1627,6 @@ export function VendorConsole({
                     </dd>
                   </div>
                 </dl>
-                <label className="mt-4 flex items-center gap-2 text-sm text-gulf">
-                  <input
-                    type="checkbox"
-                    checked={previewVip}
-                    onChange={(e) => setPreviewVip(e.target.checked)}
-                    className="h-4 w-4 accent-[#C85A32]"
-                  />
-                  {t.vendor.vipFlag}
-                </label>
                 <button
                   type="button"
                   onClick={() => void handlePublish()}
@@ -1686,10 +1698,6 @@ export function VendorConsole({
                     <input id="m-notes-ar" dir="rtl" className="input font-arabic" value={mNotesAr} onChange={(e) => setMNotesAr(e.target.value)} />
                   </div>
                 </div>
-                <label className="mt-4 flex items-center gap-2 text-sm text-gulf">
-                  <input type="checkbox" checked={mVip} onChange={(e) => setMVip(e.target.checked)} className="h-4 w-4 accent-[#C85A32]" />
-                  {t.vendor.vipFlag}
-                </label>
                 <button type="submit" disabled={busy} className="btn btn-primary mt-4">
                   {published ? t.vendor.published : t.vendor.publish}
                 </button>
@@ -1709,11 +1717,6 @@ export function VendorConsole({
                     <span className="text-sm font-semibold text-gulf">
                       {lang === "en" ? c.species_en : c.species_ar}
                     </span>
-                    {c.is_vip && (
-                      <span className="label-mono bg-terracotta px-1.5 py-0.5 text-[10px] text-white">
-                        VIP
-                      </span>
-                    )}
                     <span className="label-mono text-gulf/60" dir="ltr">
                       {c.quantity_kg.toFixed(1)} kg · {c.grade}
                     </span>
@@ -1783,11 +1786,11 @@ export function VendorConsole({
             <p id="stall-takedown-description" className="mt-3 text-sm leading-relaxed text-gulf/70">
               {session?.isAdmin
                 ? (lang === "en"
-                    ? "This will take the selected stall offline, hide its stall page and fish listings from the public market, and stop its active VIP alert. The stall can be reopened later."
-                    : "سيؤدي ذلك إلى إيقاف البساط المحدد وإخفاء صفحته وقوائم الأسماك من السوق العام وإيقاف تنبيه VIP النشط. يمكن إعادة فتح البساط لاحقًا.")
+                    ? "This will take the selected stall offline and hide its stall page and seafood listings from the public directory. The stall can be reopened later."
+                    : "سيؤدي ذلك إلى إيقاف البساط المحدد وإخفاء صفحته وقوائم المأكولات البحرية من الدليل العام. يمكن إعادة فتح البساط لاحقًا.")
                 : (lang === "en"
-                    ? "This will hide your stall page and fish listings from the public market and stop its active VIP alert. You can reopen the stall later from the vendor hub."
-                    : "سيؤدي ذلك إلى إخفاء صفحة البساط وقوائم الأسماك من السوق العام وإيقاف تنبيه VIP النشط. يمكنك إعادة فتحه لاحقًا من لوحة البائع.")}
+                    ? "This will hide your stall page and seafood listings from the public directory. You can reopen the stall later from the vendor hub."
+                    : "سيؤدي ذلك إلى إخفاء صفحة البساط وقوائم المأكولات البحرية من الدليل العام. يمكنك إعادة فتحه لاحقًا من لوحة البائع.")}
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button type="button" onClick={() => setShowTakeDownDialog(false)} disabled={takingDown} className="btn btn-ghost">

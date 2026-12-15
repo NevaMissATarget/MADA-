@@ -1,16 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { safeInsertAutoDonation } from "@/lib/redcrescent";
 import type { Catch, Stall } from "@/types/database";
-
-/**
- * Completed fish sale — protected server-side route used by the vendor
- * console's "Mark sold" action. Flips the catch to sold and automatically
- * logs the +0.50 AED Emirates Red Crescent donation that belongs to every
- * completed fish sale. RLS keeps the flip vendor-owned; the donation row is
- * donorless (system-generated) which the ledger insert policy allows.
- */
 
 export const runtime = "nodejs";
 
@@ -90,17 +81,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const donation = await safeInsertAutoDonation(supabase, {
-    kind: "sale",
-    stallCode: stall?.code,
-    species: lot.species_en,
-  });
-
-  return NextResponse.json({
-    sold: true,
-    donation: donation
-      ? { amount_aed: donation.amount_aed ?? 0, reference: donation.reference }
-      : null,
-    source: "supabase",
-  });
+  // Sale status updates remain part of stall inventory management. No
+  // automatic donation or contribution is made by the demonstration.
+  return NextResponse.json({ sold: true, source: "supabase" });
 }

@@ -5,19 +5,15 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { HarborMap } from "@/components/map/harbor-map";
 import { GstClock } from "@/components/clock";
-import { LiveCounter } from "@/components/impact/live-counter";
 import type { MarketSnapshot } from "@/lib/market";
-import type { ImpactSnapshot } from "@/lib/impact";
 
 const COORDS = "24.1014° N, 53.4856° E";
 
 export function HomePage({
   initial,
-  impact,
   isLoggedIn,
 }: {
   initial: MarketSnapshot;
-  impact: ImpactSnapshot;
   isLoggedIn: boolean;
 }) {
   const { t, lang } = useLanguage();
@@ -50,9 +46,11 @@ export function HomePage({
     {
       id: "recipes",
       index: "02",
-      title: t.recipes.heading,
-      body: t.recipes.lede,
-      href: "/recipes",
+      title: lang === "en" ? "AI recipe ideas" : "أفكار وصفات بالذكاء الاصطناعي",
+      body: lang === "en"
+        ? "Demo idea only. AI-generated seafood recipes are not enabled in this demonstration."
+        : "فكرة تجريبية فقط. وصفات المأكولات البحرية المولدة بالذكاء الاصطناعي غير مفعّلة في هذا العرض.",
+      href: "/future-proposals#ai-recipes",
     },
     {
       id: "vendor",
@@ -60,16 +58,19 @@ export function HomePage({
       title: t.nav.vendor,
       body:
         lang === "en"
-          ? "Fishermen drop a quick voice note in Arabic, Urdu, or Malayalam—BAHRI.AI translates it into bilingual menu boards and QR posters."
-          : "يسجّل الصياد ملاحظة صوتية بالعربية أو الأردية أو المالايالامية وتتحول فوراً إلى قائمة ثنائية اللغة مع رمز QR.",
-      href: "/vendor",
+          ? "Future proposal: convert fishermen’s voice notes into bilingual catch listings. This workflow is not enabled in the current demonstration."
+          : "مقترح مستقبلي: تحويل الملاحظات الصوتية للصيادين إلى قوائم صيد ثنائية اللغة. هذه الخاصية غير مفعّلة في العرض الحالي.",
+      href: "/future-proposals#voice-note-translation",
     },
     {
       id: "ledger",
       index: "04",
-      title: t.impact.heading,
-      body: t.impact.lede,
-      href: "/impact",
+      title: lang === "en" ? "Community contributions" : "المساهمات المجتمعية",
+      body:
+        lang === "en"
+          ? "Future proposal only. Any contribution programme would require separate approvals and a formal partnership before operation."
+          : "مقترح مستقبلي فقط. يتطلب أي برنامج للمساهمات موافقات منفصلة وشراكة رسمية قبل تشغيله.",
+      href: "/future-proposals#community-contributions",
     },
   ];
 
@@ -94,8 +95,8 @@ export function HomePage({
             <Link href="#market" className="btn btn-primary">
               {t.market.heading} ↓
             </Link>
-            <Link href="/recipes" className="btn btn-ghost">
-              {t.nav.recipes} →
+            <Link href="/future-proposals#ai-recipes" className="btn btn-ghost">
+              {lang === "en" ? "Demo ideas" : "أفكار تجريبية"} →
             </Link>
             {!signedIn && (
               <Link href="/signup" className="btn btn-ghost">
@@ -124,13 +125,23 @@ export function HomePage({
           <div className="px-4 py-4 sm:px-6">
             <p className="label-mono text-gulf/50">{t.hero.statusLabel}</p>
             <p className="mt-1 font-mono text-sm text-emerald">
-              {lang === "en"
-                ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} STALLS OPEN NOW`
-                : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مفتوحة الآن`}
+              {initial.stalls.some((stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"))
+                ? (lang === "en" ? `${initial.stalls.length} SAMPLE STALLS` : `${initial.stalls.length} أكشاك تجريبية`)
+                : lang === "en"
+                  ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} STALLS MARKED OPEN`
+                  : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مسجلة كمفتوحة`}
             </p>
           </div>
           <div className="px-4 py-4 sm:px-6">
-            <LiveCounter initialTotal={impact.total_aed} source={impact.source} />
+            <Link href="/future-proposals" className="group block">
+              <p className="label-mono text-gulf/50">{lang === "en" ? "ROADMAP" : "خارطة الطريق"}</p>
+              <p className="mt-1 font-mono text-sm text-gulf group-hover:text-terracotta">
+                {lang === "en" ? "Future proposals →" : "مقترحات مستقبلية ←"}
+              </p>
+              <p className="label-mono mt-0.5 text-gulf/40">
+                {lang === "en" ? "Not operational in this demo" : "غير مفعّلة في هذا العرض"}
+              </p>
+            </Link>
           </div>
         </div>
       </section>
@@ -174,6 +185,11 @@ export function HomePage({
               >
                 <div>
                   <span className="font-mono text-xs text-gulf/50">{pillar.index}</span>
+                  {pillar.id !== "market" && (
+                    <span className="mt-3 inline-block border border-terracotta/50 px-2 py-1 label-mono text-[10px] text-terracotta">
+                      {lang === "en" ? "DEMO FEATURE FOR FUTURE" : "ميزة تجريبية للمستقبل"}
+                    </span>
+                  )}
                   <h3 className="mt-4 font-display text-2xl leading-snug text-gulf">
                     {pillar.title}
                   </h3>
