@@ -2,7 +2,7 @@ import { getActiveUser } from "@/lib/auth-session";
 import { getMarketSnapshot } from "@/lib/market";
 import { HomePage } from "@/components/home/home-client";
 
-// The harbor map and the impact counter must reflect live data.
+// The seller directory is refreshed dynamically; community-impact counters are not part of this demonstration.
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
