@@ -63,6 +63,23 @@ export function FutureProposals() {
           : "These are ideas under consideration, not operational services in the current demonstration. The current experience focuses on finding seafood sellers, viewing stall information, locating the stall and contacting a vendor after their phone number has been approved."}
       </p>
 
+      <section className="mt-8 border border-terracotta/40 bg-paper p-5 sm:p-6" aria-label={ar ? "تنبيه القائمة التجريبية" : "Sample menu notice"}>
+        <p className="label-mono text-terracotta">
+          {ar ? "قائمة تجريبية" : "SAMPLE MENU"}
+        </p>
+        <p className="mt-2 font-mono text-sm font-semibold text-gulf">
+          SCAN TO VIEW SAMPLE MENU
+        </p>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gulf/70">
+          Illustrative prices only. Availability and prices are not live or vendor-confirmed.
+        </p>
+        {ar && (
+          <p dir="rtl" className="mt-3 font-arabic text-sm leading-relaxed text-gulf/70">
+            امسح لعرض القائمة التجريبية. الأسعار توضيحية فقط، والتوفر والأسعار ليست مباشرة أو مؤكدة من البائع.
+          </p>
+        )}
+      </section>
+
       <div className="mt-8 grid gap-4">
         {proposals.map((proposal, index) => (
           <article id={proposal.id} key={proposal.id} className="card scroll-mt-24 p-5 sm:p-6">
