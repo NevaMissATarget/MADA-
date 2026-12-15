@@ -200,8 +200,12 @@ export function StallDrawer({
             ) : (
               <p className="mt-1.5 text-xs text-gulf/60">
                 {lang === "en"
-                  ? (stall.phone ? "Contact details are hidden until the Port Supervisor approves them." : "Vendor has not added a contact number yet.")
-                  : (stall.phone ? "تُخفى بيانات الاتصال حتى يوافق مشرف الميناء." : "لم يضف البائع رقم اتصال بعد.")}
+                  ? (stall.has_contact_number
+                    ? (stall.contact_verification_status === "rejected" ? "Contact verification was rejected; the vendor can resubmit." : "Contact details are waiting for Port Supervisor approval.")
+                    : "Vendor has not added a contact number yet.")
+                  : (stall.has_contact_number
+                    ? (stall.contact_verification_status === "rejected" ? "تم رفض التحقق ويمكن للبائع إعادة الإرسال." : "بيانات الاتصال بانتظار موافقة مشرف الميناء.")
+                    : "لم يضف البائع رقم اتصال بعد.")}
               </p>
             )}
           </section>
