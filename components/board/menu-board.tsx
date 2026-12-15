@@ -21,6 +21,7 @@ export function MenuBoard({
   catches: Catch[];
 }) {
   const [origin, setOrigin] = useState("");
+  const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -61,7 +62,7 @@ export function MenuBoard({
                   : "bg-emerald text-white"
               }`}
             >
-              {stall.status === "closed" ? "CLOSED" : stall.status === "auction" ? "AUCTION" : "OPEN"}
+              {isDemonstration ? "DEMO STATUS" : stall.status === "closed" ? "CLOSED" : stall.status === "auction" ? "AUCTION" : stall.hours_confirmed_at ? "VENDOR-CONFIRMED OPEN" : "HOURS UNCONFIRMED"}
             </span>
           </span>
         </div>
@@ -158,17 +159,19 @@ export function MenuBoard({
       <div className="flex flex-wrap items-end justify-between gap-6 border-t border-line px-6 py-5 sm:px-8">
         <div className="max-w-xs">
           <p className="font-mono text-sm font-medium text-gulf">
-            SCAN FOR LIVE CATCH
+            {isDemonstration ? "SCAN TO VIEW SAMPLE MENU" : "SCAN TO VIEW MENU"}
           </p>
           <p dir="rtl" className="font-arabic text-sm text-gulf/80">
-            امسح للصيد المباشر
+            {isDemonstration ? "امسح لعرض القائمة التجريبية" : "امسح لعرض القائمة"}
           </p>
           <p dir="ltr" className="mt-3 font-mono text-xs text-gulf/60">
             {stall.latitude.toFixed(4)}° N, {stall.longitude.toFixed(4)}° E ·
             UTC+4
           </p>
           <p className="mt-1 text-xs text-gulf/50">
-            Prices update as the dhows unload · تتحدّث الأسعار لحظة تفريغ اللنشات
+            {isDemonstration
+              ? "Illustrative prices only. Availability and prices are not live or vendor-confirmed. · الأسعار توضيحية فقط، وليست مباشرة أو مؤكدة من البائع."
+              : "Availability and prices are subject to vendor confirmation. · التوفر والأسعار خاضعة لتأكيد البائع."}
           </p>
         </div>
         <div className="shrink-0">
