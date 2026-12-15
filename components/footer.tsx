@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -11,12 +12,14 @@ export function Footer() {
     <footer className="border-t border-line bg-limestone">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
         <div>
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[2px] bg-gulf font-arabic text-base leading-none text-limestone">
-              B
-            </span>
-            <span className="font-display text-lg text-gulf">BAHRI.AI</span>
-          </div>
+          <Image
+            src="/bahri-logo.webp"
+            alt="BAHRI.AI — بحري"
+            width={640}
+            height={283}
+            sizes="160px"
+            className="h-14 w-auto rounded-lg object-contain ring-1 ring-black/10"
+          />
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-gulf/70">
             {t.footer.blurb}
           </p>
