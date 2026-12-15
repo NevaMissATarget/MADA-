@@ -74,7 +74,7 @@ export function FutureProposals() {
                 </h2>
               </div>
               <span className="border border-terracotta/50 px-2 py-1 label-mono text-[10px] text-terracotta">
-                {ar ? "فكرة تجريبية — غير مفعّلة" : "DEMO IDEA — NOT ACTIVE"}
+                {ar ? "ميزة تجريبية للمستقبل — غير مفعّلة" : "DEMO FEATURE FOR FUTURE — NOT ACTIVE"}
               </span>
             </div>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-gulf/70">
