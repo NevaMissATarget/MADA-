@@ -27,8 +27,8 @@ export {
 export type { MarketSnapshot, MarketSource, SpeciesKey } from "@/lib/market-shared";
 
 /**
- * Reads stalls + live catches from Supabase when the project is connected.
- * Never falls back to fake seed stalls when Supabase env vars are configured.
+ * Reads the current stall directory and published seafood listings from Supabase.
+ * When Supabase is configured, never falls back to demonstration seed stalls.
  */
 export async function getMarketSnapshot(): Promise<MarketSnapshot> {
   if (
