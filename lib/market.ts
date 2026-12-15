@@ -83,6 +83,7 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
               vip_contacts: null,
               // Hide contact details until the supervisor approves this number.
               phone: verificationStatus === "approved" ? s.phone : null,
+              has_contact_number: Boolean(s.phone?.trim()),
               is_demonstration:
                 Boolean((s as Stall).is_demonstration) || s.code.startsWith("DEMO-"),
               photos: Array.isArray((s as Stall).photos)
