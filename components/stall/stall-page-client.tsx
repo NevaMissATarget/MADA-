@@ -30,7 +30,7 @@ export function StallPageClient({
     stall.status === "closed"
       ? t.market.legend.closed
       : stall.status === "auction"
-        ? t.market.legend.auction
+        ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
         : t.market.legend.open;
 
   return (
@@ -115,7 +115,13 @@ export function StallPageClient({
         <div>
           <dt className="label-mono text-gulf/50">{t.market.drawer.contact}</dt>
           <dd dir="ltr" className="mt-1 font-mono text-sm text-gulf">
-            {publicPhone ?? (lang === "en" ? "Awaiting supervisor approval" : "بانتظار موافقة المشرف")}
+            {publicPhone ?? (
+              stall.has_contact_number
+                ? (lang === "en"
+                  ? (stall.contact_verification_status === "rejected" ? "Verification rejected; resubmission available" : "Awaiting Port Supervisor approval")
+                  : (stall.contact_verification_status === "rejected" ? "تم رفض التحقق؛ يمكن إعادة الإرسال" : "بانتظار موافقة مشرف الميناء"))
+                : (lang === "en" ? "No contact number added" : "لم تتم إضافة رقم اتصال")
+            )}
           </dd>
           {waDigits && (
             <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-emerald underline underline-offset-4">
