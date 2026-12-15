@@ -123,9 +123,11 @@ export function HomePage({
           <div className="px-4 py-4 sm:px-6">
             <p className="label-mono text-gulf/50">{t.hero.statusLabel}</p>
             <p className="mt-1 font-mono text-sm text-emerald">
-              {lang === "en"
-                ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} STALLS OPEN NOW`
-                : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مفتوحة الآن`}
+              {initial.stalls.some((stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"))
+                ? (lang === "en" ? `${initial.stalls.length} SAMPLE STALLS` : `${initial.stalls.length} أكشاك تجريبية`)
+                : lang === "en"
+                  ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} STALLS MARKED OPEN`
+                  : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مسجلة كمفتوحة`}
             </p>
           </div>
           <div className="px-4 py-4 sm:px-6">
