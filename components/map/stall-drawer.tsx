@@ -37,15 +37,18 @@ export function StallDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const statusLabel =
-    stall.status === "open"
-      ? t.market.legend.open
+  const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
+  const statusLabel = isDemonstration
+    ? (lang === "en" ? "Demo status" : "حالة تجريبية")
+    : stall.status === "open" && stall.hours_confirmed_at
+      ? (lang === "en" ? "Vendor-confirmed open" : "مفتوح بتأكيد البائع")
       : stall.status === "closed"
         ? t.market.legend.closed
-        : (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل");
+        : stall.status === "auction"
+          ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
+          : (lang === "en" ? "Hours unconfirmed" : "ساعات العمل غير مؤكدة");
 
   const hours = lang === "en" ? stall.hours_en : stall.hours_ar;
-  const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
   const verifiedContact = stall.contact_verification_status === "approved";
   const waDigits = stall.phone ? stall.phone.replace(/[^\d]/g, "") : null;
   const services = useMemo(() => stall.services ?? [], [stall.services]);
@@ -103,7 +106,7 @@ export function StallDrawer({
               <span
                 aria-hidden
                 className={`inline-block h-2 w-2 ${
-                  stall.status === "closed"
+                  stall.status === "closed" || isDemonstration || !stall.hours_confirmed_at
                     ? "border border-line"
                     : stall.status === "auction"
                       ? "bg-gulf"
