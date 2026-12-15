@@ -185,6 +185,11 @@ export function HomePage({
               >
                 <div>
                   <span className="font-mono text-xs text-gulf/50">{pillar.index}</span>
+                  {pillar.id !== "market" && (
+                    <span className="mt-3 inline-block border border-terracotta/50 px-2 py-1 label-mono text-[10px] text-terracotta">
+                      {lang === "en" ? "DEMO FEATURE FOR FUTURE" : "ميزة تجريبية للمستقبل"}
+                    </span>
+                  )}
                   <h3 className="mt-4 font-display text-2xl leading-snug text-gulf">
                     {pillar.title}
                   </h3>
