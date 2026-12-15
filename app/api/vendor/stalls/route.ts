@@ -138,7 +138,7 @@ export async function PATCH(request: Request) {
   const payload = {
     ...updates,
     ...(phoneChanged ? {
-      contact_verification_status: "unsubmitted",
+      contact_verification_status: "unsubmitted" as const,
       contact_verification_requested_at: null,
       contact_verified_at: null,
       contact_review_note: null,
