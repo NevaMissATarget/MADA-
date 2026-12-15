@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -121,16 +122,16 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-limestone">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-3" aria-label="BAHRI.AI">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-gulf font-arabic text-lg leading-none text-limestone">
-            B
-          </span>
-          <span className="hidden flex-col leading-tight sm:flex">
-            <span className="font-display text-xl text-gulf">BAHRI.AI</span>
-            <span className="label-mono text-[10px] text-gulf/60">
-              AL MIRFA PORT
-            </span>
-          </span>
+        <Link href="/" className="flex shrink-0 items-center" aria-label="BAHRI.AI">
+          <Image
+            src="/bahri-logo.webp"
+            alt="BAHRI.AI — بحري"
+            width={640}
+            height={283}
+            priority
+            sizes="(max-width: 640px) 112px, 128px"
+            className="h-12 w-auto rounded-lg object-contain ring-1 ring-black/10"
+          />
         </Link>
 
         {/* Simplified 4-item navigation */}
