@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/language-context";
 
 const proposals = [
@@ -47,6 +48,33 @@ const proposals = [
   },
 ];
 
+const sampleMenuFeatures = [
+  {
+    en: "Seller profile & stall status",
+    ar: "ملف البائع وحالة البساط",
+  },
+  {
+    en: "English and Arabic seafood names",
+    ar: "أسماء المأكولات البحرية بالعربية والإنجليزية",
+  },
+  {
+    en: "Seafood categories, quantities & grades",
+    ar: "تصنيفات المأكولات البحرية والكميات والدرجات",
+  },
+  {
+    en: "Illustrative AED/kg prices and item notes",
+    ar: "أسعار توضيحية بالدرهم/كغ وملاحظات المنتجات",
+  },
+  {
+    en: "Seller details and buyer-review panel",
+    ar: "بيانات البائع ولوحة تقييمات المشترين",
+  },
+  {
+    en: "Opening hours, location & digital board",
+    ar: "ساعات العمل والموقع واللوحة الرقمية",
+  },
+];
+
 export function FutureProposals() {
   const { lang } = useLanguage();
   const ar = lang === "ar";
@@ -63,21 +91,43 @@ export function FutureProposals() {
           : "These are ideas under consideration, not operational services in the current demonstration. The current experience focuses on finding seafood sellers, viewing stall information, locating the stall and contacting a vendor after their phone number has been approved."}
       </p>
 
-      <section className="mt-8 border border-terracotta/40 bg-paper p-5 sm:p-6" aria-label={ar ? "تنبيه القائمة التجريبية" : "Sample menu notice"}>
-        <p className="label-mono text-terracotta">
-          {ar ? "قائمة تجريبية" : "SAMPLE MENU"}
+      <section className="mt-8 border border-terracotta/40 bg-paper p-5 sm:p-6" aria-label={ar ? "القائمة التجريبية" : "Sample menu"}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-3xl">
+            <p className="label-mono text-terracotta">
+              {ar ? "قائمة تجريبية" : "SAMPLE MENU"}
+            </p>
+            <h2 className="mt-2 font-display text-2xl text-gulf sm:text-3xl">
+              {ar ? "جرّب القائمة كما يراها المشتري" : "Explore the menu as a buyer"}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-gulf/70">
+              {ar
+                ? "افتح صفحة البساط التجريبي للاطلاع على ملف البائع وقوائم الأسماك وتفاصيل المنتجات ولوحة القائمة الرقمية."
+                : "Open the sample stall page to explore the seller profile, seafood listings, item details and the digital menu board."}
+            </p>
+          </div>
+          <Link
+            href="/stall/DEMO-01"
+            className="btn btn-primary shrink-0 text-center"
+          >
+            {ar ? "اضغط لفتح القائمة التجريبية" : "Tap to open sample menu"} <span aria-hidden>↗</span>
+          </Link>
+        </div>
+
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {sampleMenuFeatures.map((feature) => (
+            <div key={feature.en} className="border border-line bg-white/50 px-3 py-3 text-sm text-gulf/80">
+              <span className="me-2 text-terracotta" aria-hidden>✓</span>
+              {ar ? feature.ar : feature.en}
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-gulf/60">
+          {ar
+            ? "بيانات تجريبية فقط. الأسعار توضيحية، والتوفر والأسعار ليست مباشرة أو مؤكدة من البائع. لا يلزم مسح رمز QR؛ اضغط على الزر لفتح صفحة البساط التجريبي."
+            : "Demonstration data only. Prices are illustrative; availability and prices are not live or vendor-confirmed. No QR scan is needed—use the button to open the sample stall page."}
         </p>
-        <p className="mt-2 font-mono text-sm font-semibold text-gulf">
-          SAMPLE MENU — DEMONSTRATION DATA
-        </p>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gulf/70">
-          Illustrative prices only. Availability and prices are not live or vendor-confirmed.
-        </p>
-        {ar && (
-          <p dir="rtl" className="mt-3 font-arabic text-sm leading-relaxed text-gulf/70">
-            قائمة تجريبية ببيانات توضيحية فقط. التوفر والأسعار ليست مباشرة أو مؤكدة من البائع.
-          </p>
-        )}
       </section>
 
       <div className="mt-8 grid gap-4">
