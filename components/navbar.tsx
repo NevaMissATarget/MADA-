@@ -12,12 +12,12 @@ import type { ActiveUser } from "@/lib/auth-session";
 
 const COORDS = "24.1014° N, 53.4856° E";
 
-type NavItemKey = "market" | "recipes" | "redCrescent" | "vendor";
+type NavItemKey = "market" | "recipes" | "future" | "vendor";
 
 const NAV_ITEMS: Array<{ key: NavItemKey; href: string }> = [
   { key: "market", href: "/#market" },
   { key: "recipes", href: "/recipes" },
-  { key: "redCrescent", href: "/impact" },
+  { key: "future", href: "/future-proposals" },
   { key: "vendor", href: "/vendor" },
 ];
 
@@ -114,7 +114,7 @@ export function Navbar() {
     router.refresh();
   }
 
-  const navLabel = (key: NavItemKey) => t.nav[key];
+  const navLabel = (key: NavItemKey) => key === "future"\n    ? (lang === "ar" ? "مقترحات مستقبلية" : "Future proposals")\n    : t.nav[key];
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-limestone">
