@@ -33,7 +33,7 @@ const CreateStallSchema = z.object({
 
 const PatchStallSchema = z.object({
   id: z.string().uuid(),
-  status: z.enum(["open", "closed", "auction"]).optional(),
+  status: z.enum(["open", "closed"]).optional(),
   vip_alert_active: z.boolean().optional(),
   name_en: z.string().trim().min(2).max(120).optional(),
   name_ar: z.string().trim().min(2).max(120).optional(),
