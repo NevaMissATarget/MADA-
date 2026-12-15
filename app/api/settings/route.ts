@@ -22,8 +22,7 @@ const SettingsPatchSchema = z
     "At least one setting must be provided",
   );
 
-const VENDOR_STALL_COLUMNS =
-  "id,code,name_en,name_ar,hours_en,hours_ar,phone,maps_url";
+const VENDOR_STALL_COLUMNS = "*";
 
 function updatedLocalUser(
   user: NonNullable<Awaited<ReturnType<typeof getActiveUser>>>,
