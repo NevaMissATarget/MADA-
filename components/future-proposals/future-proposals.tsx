@@ -68,14 +68,14 @@ export function FutureProposals() {
           {ar ? "قائمة تجريبية" : "SAMPLE MENU"}
         </p>
         <p className="mt-2 font-mono text-sm font-semibold text-gulf">
-          SCAN TO VIEW SAMPLE MENU
+          SAMPLE MENU — DEMONSTRATION DATA
         </p>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gulf/70">
           Illustrative prices only. Availability and prices are not live or vendor-confirmed.
         </p>
         {ar && (
           <p dir="rtl" className="mt-3 font-arabic text-sm leading-relaxed text-gulf/70">
-            امسح لعرض القائمة التجريبية. الأسعار توضيحية فقط، والتوفر والأسعار ليست مباشرة أو مؤكدة من البائع.
+            قائمة تجريبية ببيانات توضيحية فقط. التوفر والأسعار ليست مباشرة أو مؤكدة من البائع.
           </p>
         )}
       </section>
