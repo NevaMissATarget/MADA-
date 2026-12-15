@@ -48,6 +48,7 @@ export type Stall = {
   photos?: Array<{ url: string; path?: string; uploaded_at?: string }>;
   hours_confirmed_at?: string | null;
   contact_verification_status?: "unsubmitted" | "pending" | "approved" | "rejected";
+  has_contact_number?: boolean;
   contact_verification_requested_at?: string | null;
   contact_verified_at?: string | null;
   status: StallStatus;
