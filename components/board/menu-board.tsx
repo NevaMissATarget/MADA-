@@ -57,7 +57,7 @@ export function MenuBoard({
             {stall.code} · {stall.zone}
             <span
               className={`ms-3 inline-block px-2 py-0.5 text-[11px] ${
-                stall.status === "closed"
+                isDemonstration || stall.status === "closed" || !stall.hours_confirmed_at
                   ? "bg-limestone/20"
                   : "bg-emerald text-white"
               }`}
