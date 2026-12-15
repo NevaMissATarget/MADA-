@@ -37,6 +37,9 @@ export async function POST() {
   try {
     for (const vendor of DEMO_VENDORS) {
       const password = crypto.randomBytes(24).toString("base64url");
+      const stall = stalls.find((item) => item.code === vendor.code);
+      if (!stall) throw new Error("demo_stall_not_found");
+
       const { data, error } = await admin.auth.admin.createUser({
         email: vendor.email,
         password,
@@ -45,16 +48,8 @@ export async function POST() {
       });
       if (error || !data.user) throw new Error(error?.message ?? "account_creation_failed");
 
-      const stall = stalls.find((item) => item.code === vendor.code);
-      if (!stall) throw new Error("demo_stall_not_found");
-
-      const { error: linkError } = await admin
-        .from("stalls")
-        .update({ vendor_id: data.user.id })
-        .eq("id", stall.id)
-        .is("vendor_id", null);
-      if (linkError) throw new Error(linkError.message);
-
+      // Register immediately so a failed link operation also cleans up the
+      // just-created auth user during rollback.
       created.push({
         id: data.user.id,
         code: vendor.code,
@@ -62,6 +57,16 @@ export async function POST() {
         email: vendor.email,
         password,
       });
+
+      const { data: linked, error: linkError } = await admin
+        .from("stalls")
+        .update({ vendor_id: data.user.id })
+        .eq("id", stall.id)
+        .is("vendor_id", null)
+        .select("id")
+        .maybeSingle();
+      if (linkError) throw new Error(linkError.message);
+      if (!linked) throw new Error("demo_stall_already_linked");
     }
   } catch (error) {
     await Promise.all(created.map(async (account) => {
