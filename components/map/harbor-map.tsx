@@ -411,6 +411,11 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                           <span className="text-sm font-medium text-gulf">
                             {lang === "en" ? stall.name_en : stall.name_ar}
                           </span>
+                          {!stall.is_demonstration && stall.contact_verification_status === "approved" && (
+                            <span title={lang === "en" ? "Supervisor-verified contact" : "جهة اتصال موثقة بواسطة المشرف"} className="text-[#2785D8]" aria-label={lang === "en" ? "Verified contact" : "جهة اتصال موثقة"}>
+                              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1.2 2.4 2.3 1.4-.5 2.7.9 2.5-1.9 1.9-.4 2.7-2.6.7L10 18.8l-2.4-1.6-2.7.1-1.2-2.4-2.3-1.4.5-2.7L1 8.3l1.9-1.9.4-2.7 2.6-.7L10 1.4Zm-1 11.3 5-5-1.1-1.1L9 10.5 7.1 8.6 6 9.7l3 3Z"/></svg>
+                            </span>
+                          )}
                         </div>
                         <span className="label-mono text-[11px] text-gulf/60">
                           {stall.zone}
