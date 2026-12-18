@@ -40,4 +40,55 @@ main { animation: polish-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 .btn:hover:not(:disabled) { transform: translate3d(0, -1px, 0); }
 .btn:active:not(:disabled) { transform: translate3d(0, 0, 0) scale(0.98); }
-.btn:disabled {¶»§q«^
+.btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* Cards: subtle hover lift */
+.card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms ease, border-color 220ms ease;
+}
+@media (hover: hover) {
+  .card:hover { transform: translate3d(0, -2px, 0); }
+}
+
+/* Chips and inputs */
+.chip { transition: background-color 160ms ease, color 160ms ease,
+        border-color 160ms ease, transform 160ms ease; }
+.chip:active { transform: scale(0.97); }
+.input { transition: border-color 160ms ease, box-shadow 160ms ease,
+         background-color 160ms ease; }
+
+/* Clear keyboard focus (accessibility) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+
+/* Stall drawer: smoother open and backdrop fade */
+@keyframes polish-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.drawer-backdrop { animation: polish-fade-in 200ms ease both; }
+.drawer-panel { overscroll-behavior: contain; }
+
+/* Map stalls: soft hover feedback */
+.map-stall { transition: opacity 160ms ease, filter 160ms ease; }
+@media (hover: hover) { .map-stall:hover { filter: brightness(1.08); } }
+
+/* Phones and tablets */
+@media (max-width: 640px) {
+  main { scroll-margin-top: 4rem; }
+  .card { transition: none; }
+}
+/* Comfortable touch targets on touch screens */
+@media (pointer: coarse) {
+  .btn, .chip, .input, select { min-height: 44px; }
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

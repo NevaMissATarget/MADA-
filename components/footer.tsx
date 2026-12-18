@@ -39,4 +39,13 @@ export function Footer() {
         </div>
 
         <div className="md:text-end">
-          <p dir="ltr" className="label-mono t¶»§q«^
+          <p dir="ltr" className="label-mono text-white/70 md:ms-auto md:w-fit">24.1014Â° N, 53.4856Â° E</p>
+          <p className="mt-1 font-mono text-xs text-white/65">UTC+4 Â· GST</p>
+          <p className="mt-4 font-mono text-xs text-white/55">
+            Â© {year} BAHRI.AI Â· Tatweer Hackathon
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

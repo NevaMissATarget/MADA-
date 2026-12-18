@@ -2,23 +2,891 @@
 
 /*
  * ────────────────────────────────────────────────────────────────────────────
- * BAHRI.AI design tokens — "Aqua Wave"
- * Deep-sea teal sections separated by soft wave edges, bright lagoon buttons,
- * pill controls, rounded panels and a single sunny-yellow highlight.
- * Token NAMES are unchanged from the earlier theme so every page inherits the
- * new look: gulf = ink, limestone = page, paper = raised panel,
- * terracotta = lagoon teal (primary accent / links / focus).
+ * BAHRI.AI design tokens
+ * Architectural, editorial, coastal-heritage. Sharp corners, 1px hairlines,
+ * flat color. No gradients, no glass, no glow.
  * ────────────────────────────────────────────────────────────────────────────
  */
 @theme inline {
   /* Surfaces */
-  --color-limestone: #eff7fa; /* page background — sea-foam white */
-  --color-paper: #ffffff; /* raised panels, cards, inputs */
-  --color-line: #cfe2ea; /* hairline borders */
+  --color-limestone: #f5f1e8; /* page background — sunlit limestone */
+  --color-paper: #fbf9f3; /* raised panels, cards, inputs */
+  --color-line: #d6cfc2; /* 1px hairline borders */
 
   /* Ink & accents */
-  --color-gulf: #06323f; /* Deep-sea ink — text, headings */
-  --color-terracotta: #0a7f9c; /* Lagoon teal — primary accent, links, focus (legacy token name) */
-  --color-emerald: #13805c; /* Sea-Emerald — live/open indicators only */
-  --color-abyss: #04505f; /* Deep teal section background */
-  --color-trench: #032f3b; /* Darkest teal — footer / gradient end *���q�^
+  --color-gulf: #0b2d39; /* Gulf Navy — ink, headers, primary buttons */
+  --color-terracotta: #c85a32; /* Terracotta — VIP accents only */
+  --color-emerald: #1a7f5a; /* Sea-Emerald — live/open indicators only */
+
+  /* Type — families served by the Google Fonts stylesheet in app/layout.tsx */
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Courier New", monospace;
+
+  --radius-hair: 2px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-limestone);
+  color: var(--color-gulf);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Arabic UI gets the Arabic-first stack; Latin digits/coords stay via .font-mono */
+html[dir="rtl"] body {
+  font-family: var(--font-arabic);
+}
+
+/* Letter-spacing destroys Arabic letter joining — disable in RTL. */
+html[dir="rtl"] .tracked {
+  letter-spacing: normal;
+}
+
+::selection {
+  background-color: var(--color-terracotta);
+  color: var(--color-limestone);
+}
+
+/* ── Architectural primitives ─────────────────────────────────────────────── */
+
+/* Mono metadata label: stall numbers, coordinates, timestamps */
+.label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem; /* 11px */
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Architectural grid backdrop for hero bands — flat hairline grid, not a gradient */
+.blueprint {
+  background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 72px 72px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  border: 1px solid var(--color-gulf);
+  padding: 0.625rem 1.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background-color: var(--color-gulf);
+  color: var(--color-limestone);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--color-terracotta);
+  border-color: var(--color-terracotta);
+  color: #fff;
+}
+.btn-ghost {
+  background-color: transparent;
+  color: var(--color-gulf);
+  border-color: var(--color-line);
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--color-gulf);
+}
+
+/* ── Forms ────────────────────────────────────────────────────────────────── */
+.input {
+  width: 100%;
+  border-radius: 2px;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-paper);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--color-gulf);
+}
+.input::placeholder {
+  color: color-mix(in srgb, var(--color-gulf) 40%, transparent);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-terracotta);
+}
+.label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 0.375rem;
+  color: var(--color-gulf);
+}
+
+/* ── Panels ───────────────────────────────────────────────────────────────── */
+.card {
+  border-radius: 2px;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-paper);
+}
+
+/* Role picker cards on /signup — 1px border, sharp, selected = navy */
+.role-card {
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  border-radius: 2px;
+  text-align: start;
+  padding: 1rem;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.role-card:hover {
+  border-color: var(--color-gulf);
+}
+.role-card[data-checked="true"] {
+  border-color: var(--color-gulf);
+  background: color-mix(in srgb, var(--color-gulf) 6%, var(--color-paper));
+}
+.role-card:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   STEP 2 — Harbor map, filters, drawer, menu board
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Filter chips ─────────────────────────────────────────────────────────── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-paper);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8125rem;
+  color: var(--color-gulf);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.chip:hover {
+  border-color: var(--color-gulf);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+.chip-active {
+  background: var(--color-gulf);
+  border-color: var(--color-gulf);
+  color: var(--color-limestone);
+}
+.chip-emerald {
+  background: var(--color-emerald);
+  border-color: var(--color-emerald);
+  color: #fff;
+}
+.chip-terracotta {
+  background: var(--color-terracotta);
+  border-color: var(--color-terracotta);
+  color: #fff;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--color-gulf) 70%, transparent);
+}
+
+/* ── Harbor dock plan (SVG) ───────────────────────────────────────────────── */
+.map-water {
+  fill: color-mix(in srgb, var(--color-gulf) 8%, var(--color-limestone));
+}
+.map-wave {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-gulf) 22%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 6 6;
+}
+.map-shore {
+  stroke: var(--color-gulf);
+  stroke-width: 1.5;
+}
+.map-quay {
+  fill: var(--color-paper);
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+.map-pier {
+  fill: color-mix(in srgb, var(--color-paper) 70%, transparent);
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+.map-bollard {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-gulf) 45%, transparent);
+  stroke-width: 1;
+}
+.map-caption {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  fill: color-mix(in srgb, var(--color-gulf) 50%, transparent);
+}
+.map-dhow line,
+.map-dhow polygon {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-gulf) 40%, transparent);
+  stroke-width: 1;
+}
+.map-compass circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-gulf) 40%, transparent);
+}
+.map-compass polygon {
+  fill: var(--color-terracotta);
+}
+
+.map-stall {
+  cursor: pointer;
+  outline: none;
+}
+.map-stall rect {
+  fill: var(--color-paper);
+  stroke: var(--color-line);
+  stroke-width: 1;
+  transition:
+    stroke 150ms ease,
+    fill 150ms ease;
+}
+.map-stall .status-dot {
+  fill: transparent;
+  stroke: var(--color-line);
+  stroke-width: 1;
+}
+.map-stall.open rect {
+  stroke: var(--color-emerald);
+}
+.map-stall.open .status-dot {
+  fill: var(--color-emerald);
+  stroke: none;
+}
+.map-stall.auction rect {
+  stroke: var(--color-gulf);
+}
+.map-stall.auction .status-dot {
+  fill: var(--color-gulf);
+  stroke: none;
+}
+.map-stall.closed rect {
+  stroke: var(--color-line);
+}
+.map-stall.closed .stall-code,
+.map-stall.closed .stall-name {
+  fill: color-mix(in srgb, var(--color-gulf) 45%, transparent);
+}
+.map-stall:hover rect {
+  stroke: var(--color-terracotta);
+}
+.map-stall.selected rect {
+  fill: var(--color-gulf);
+  stroke: var(--color-gulf);
+  stroke-width: 1.5;
+}
+.map-stall.selected .stall-code,
+.map-stall.selected .stall-name,
+.map-stall.selected .stall-sub {
+  fill: var(--color-limestone);
+}
+.map-stall.selected .status-dot {
+  fill: var(--color-terracotta);
+  stroke: none;
+}
+.map-stall.dimmed {
+  opacity: 0.22;
+  pointer-events: none;
+}
+.map-stall:focus-visible rect {
+  stroke: var(--color-terracotta);
+  stroke-width: 2;
+}
+
+.stall-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  fill: var(--color-gulf);
+}
+.stall-name {
+  font-size: 11px;
+  fill: color-mix(in srgb, var(--color-gulf) 75%, transparent);
+}
+.stall-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: color-mix(in srgb, var(--color-gulf) 55%, transparent);
+}
+
+/* VIP alert radar pulse — two staggered rings, flat terracotta */
+.vip-pulse {
+  fill: none;
+  stroke: var(--color-terracotta);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vip-pulse 2.2s ease-out infinite;
+}
+.vip-pulse.delay {
+  animation-delay: 1.1s;
+}
+@keyframes vip-pulse {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* ── Manifest drawer (slide-over, logical edges for RTL) ──────────────────── */
+:root {
+  --drawer-slide: 100%;
+}
+html[dir="rtl"] {
+  --drawer-slide: -100%;
+}
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--color-gulf) 25%, transparent);
+  border: 0;
+  cursor: pointer;
+}
+.drawer-panel {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 61;
+  width: 100%;
+  max-width: 27rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-paper);
+  border-inline-start: 1px solid var(--color-line);
+  overflow-y: auto;
+  animation: drawer-in 220ms ease-out;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(var(--drawer-slide));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-panel {
+    animation: none;
+  }
+  .vip-pulse {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* ── Print: only the menu board goes to paper ─────────────────────────────── */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-board,
+  .print-board * {
+    visibility: visible !important;
+  }
+  .print-board {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    background: var(--color-limestone);
+  }
+}
+
+/* ── Console + inline variants (Tailwind v4 has no `!prefix` important) ───── */
+.btn-open {
+  background-color: var(--color-emerald);
+  border-color: var(--color-emerald);
+  color: #fff;
+}
+.btn-open:hover:not(:disabled) {
+  background-color: var(--color-gulf);
+  border-color: var(--color-gulf);
+  color: var(--color-limestone);
+}
+.btn-alert {
+  background-color: var(--color-terracotta);
+  border-color: var(--color-terracotta);
+  color: #fff;
+}
+.btn-alert:hover:not(:disabled) {
+  background-color: var(--color-gulf);
+  border-color: var(--color-gulf);
+  color: var(--color-limestone);
+}
+.btn-sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+.input-auto {
+  width: auto;
+}
+.label-inline {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   STEP 3 — VIP escrow, impact ledger, recipe studio
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Countdown chips ─────────────────────────────────────────────────────── */
+.countdown-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-paper);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8125rem;
+  color: var(--color-gulf);
+}
+.countdown-chip.live {
+  border-color: var(--color-terracotta);
+  background: var(--color-terracotta);
+  color: #fff;
+}
+.countdown-chip.closed {
+  background: var(--color-limestone);
+  color: color-mix(in srgb, var(--color-gulf) 55%, transparent);
+}
+.countdown-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.countdown-chip .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Escrow panel ────────────────────────────────────────────────────────── */
+.escrow-card {
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-paper);
+  padding: 0.9rem;
+  width: 100%;
+}
+.escrow-card.booked {
+  border-color: var(--color-emerald);
+}
+.escrow-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  border-block: 1px solid var(--color-line);
+  padding-block: 0.6rem;
+}
+.escrow-terms li {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-gulf);
+}
+.escrow-terms li > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-terracotta);
+  padding-block-start: 0.15rem;
+}
+
+/* ── Recipe studio ───────────────────────────────────────────────────────── */
+.recipe-column {
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  background: var(--color-paper);
+  overflow: hidden;
+}
+.recipe-column-head {
+  background: var(--color-gulf);
+  padding: 1rem 1.25rem;
+  border-block-end: 1px solid var(--color-line);
+}
+.recipe-column-head .label-mono {
+  color: color-mix(in srgb, var(--color-limestone) 70%, transparent);
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.check-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-gulf);
+  cursor: pointer;
+}
+.check-item input {
+  accent-color: var(--color-emerald);
+  flex-shrink: 0;
+  transform: translateY(2px);
+}
+.check-item .checked {
+  text-decoration: line-through;
+  color: color-mix(in srgb, var(--color-gulf) 45%, transparent);
+}
+
+.method-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.method-list li {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--color-gulf);
+}
+.method-list li > span:first-child {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-terracotta);
+  padding-block-start: 0.2rem;
+}
+
+
+/* ── BAHRI.AI dark theme ─────────────────────────────────────────────────────────
+   The same semantic tokens power both themes, including maps, forms, dashboards,
+   and Arabic layouts. The saved preference is applied before first paint.
+   ─────────────────────────────────────────────────────────────────────────── */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-limestone: #101b20;
+  --color-paper: #18282e;
+  --color-line: #34474e;
+  --color-gulf: #e4ece9;
+  --color-terracotta: #ed956f;
+  --color-emerald: #54bd91;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+body,
+header,
+footer,
+.card,
+.input,
+.btn,
+.chip,
+.drawer-panel {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+html[data-theme="dark"] .blueprint {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-line) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 45%, transparent) 1px, transparent 1px);
+}
+
+html[data-theme="dark"] .btn-open,
+html[data-theme="dark"] .btn-alert,
+html[data-theme="dark"] .chip-emerald,
+html[data-theme="dark"] .chip-terracotta,
+html[data-theme="dark"] .bg-terracotta.text-white,
+html[data-theme="dark"] .bg-emerald.text-white {
+  color: #102019;
+}
+
+html[data-theme="dark"] .map-stall.auction rect,
+html[data-theme="dark"] .map-stall.auction .status-dot {
+  stroke: var(--color-terracotta);
+}
+
+html[data-theme="dark"] ::selection {
+  background-color: var(--color-terracotta);
+  color: #101b20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  header,
+  footer,
+  .card,
+  .input,
+  .btn,
+  .chip,
+  .drawer-panel {
+    transition: none;
+  }
+}
+
+
+/* ── Complete dark palette overrides ────────────────────────────────────────
+   Tailwind v4's inline theme utilities resolve token colours at build time.
+   Re-map the semantic utility classes here so every page, card, control and
+   SVG uses the active palette instead of retaining its original light colour.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --mada-page: #f5f1e8;
+  --mada-panel: #fbf9f3;
+  --mada-panel-raised: #fffdf8;
+  --mada-border: #d6cfc2;
+  --mada-ink: #0b2d39;
+  --mada-muted: #647984;
+  --mada-primary: #0b2d39;
+  --mada-accent: #c85a32;
+  --mada-success: #1a7f5a;
+  --mada-input: #fbf9f3;
+  --mada-soft: #eee9df;
+  --mada-map-quay: #fbf9f3;
+  --mada-map-stroke: #d6cfc2;
+  --mada-map-node: #fbf9f4;
+  --mada-map-selected: #fffdf8;
+  --mada-map-muted: #a59e90;
+  --mada-inverse-ink: #fffdf8;
+}
+
+html[data-theme="dark"] {
+  --mada-page: #101b20;
+  --mada-panel: #18282e;
+  --mada-panel-raised: #20343b;
+  --mada-border: #3a5058;
+  --mada-ink: #e8efed;
+  --mada-muted: #a9bab8;
+  --mada-primary: #23404a;
+  --mada-accent: #f09a75;
+  --mada-success: #63c99a;
+  --mada-input: #14262c;
+  --mada-soft: #1e3036;
+  --mada-map-quay: #18282e;
+  --mada-map-stroke: #40545a;
+  --mada-map-node: #20343b;
+  --mada-map-selected: #304a52;
+  --mada-map-muted: #809398;
+  --mada-inverse-ink: #101b20;
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--mada-page) !important;
+  color: var(--mada-ink) !important;
+}
+
+/* Main surfaces and muted surface variants. */
+html[data-theme="dark"] .bg-limestone,
+html[data-theme="dark"] [class~="bg-limestone/50"] {
+  background-color: var(--mada-page) !important;
+}
+html[data-theme="dark"] [class~="bg-limestone/60"] {
+  background-color: color-mix(in srgb, var(--mada-page) 88%, var(--mada-panel)) !important;
+}
+html[data-theme="dark"] [class~="bg-limestone/80"] {
+  background-color: color-mix(in srgb, var(--mada-page) 78%, var(--mada-panel)) !important;
+}
+html[data-theme="dark"] .bg-paper,
+html[data-theme="dark"] .bg-white:not(.qr-code-surface) {
+  background-color: var(--mada-panel) !important;
+}
+html[data-theme="dark"] .bg-gulf {
+  background-color: var(--mada-primary) !important;
+}
+html[data-theme="dark"] [class~="bg-gulf/5"],
+html[data-theme="dark"] [class~="bg-gulf/6"],
+html[data-theme="dark"] [class~="bg-gulf/10"] {
+  background-color: color-mix(in srgb, var(--mada-primary) 28%, transparent) !important;
+}
+
+/* Text utilities, including their opacity variants. */
+html[data-theme="dark"] .text-gulf,
+html[data-theme="dark"] [class~="text-gulf"] {
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] [class~="text-gulf/40"] { color: color-mix(in srgb, var(--mada-ink) 40%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/50"] { color: color-mix(in srgb, var(--mada-ink) 50%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/60"] { color: color-mix(in srgb, var(--mada-ink) 60%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/65"] { color: color-mix(in srgb, var(--mada-ink) 65%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/70"] { color: color-mix(in srgb, var(--mada-ink) 70%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/75"] { color: color-mix(in srgb, var(--mada-ink) 75%, transparent) !important; }
+html[data-theme="dark"] [class~="text-gulf/80"] { color: color-mix(in srgb, var(--mada-ink) 80%, transparent) !important; }
+html[data-theme="dark"] .text-limestone,
+html[data-theme="dark"] [class~="text-limestone/90"] {
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] .text-terracotta { color: var(--mada-accent) !important; }
+html[data-theme="dark"] .text-emerald { color: var(--mada-success) !important; }
+
+/* Borders and dividers. */
+html[data-theme="dark"] .border-line,
+html[data-theme="dark"] .divide-line > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--mada-border) !important;
+}
+html[data-theme="dark"] .border-gulf { border-color: var(--mada-primary) !important; }
+html[data-theme="dark"] .border-terracotta { border-color: var(--mada-accent) !important; }
+html[data-theme="dark"] .border-emerald { border-color: var(--mada-success) !important; }
+
+/* SVG map labels and status marks. */
+html[data-theme="dark"] .fill-gulf,
+html[data-theme="dark"] [class~="fill-gulf"] { fill: var(--mada-ink) !important; }
+html[data-theme="dark"] [class~="fill-gulf/50"] { fill: color-mix(in srgb, var(--mada-ink) 50%, transparent) !important; }
+html[data-theme="dark"] [class~="fill-gulf/55"] { fill: color-mix(in srgb, var(--mada-ink) 55%, transparent) !important; }
+html[data-theme="dark"] [class~="fill-gulf/80"] { fill: color-mix(in srgb, var(--mada-ink) 80%, transparent) !important; }
+html[data-theme="dark"] .fill-terracotta { fill: var(--mada-accent) !important; }
+html[data-theme="dark"] .stroke-gulf { stroke: var(--mada-ink) !important; }
+
+/* Form controls use readable dark surfaces and browser-native dark widgets. */
+html[data-theme="dark"] .input,
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: var(--mada-input);
+  color: var(--mada-ink);
+  border-color: var(--mada-border);
+  color-scheme: dark;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--mada-muted);
+}
+html[data-theme="dark"] option {
+  background: var(--mada-panel);
+  color: var(--mada-ink);
+}
+html[data-theme="dark"] .btn-primary {
+  background-color: var(--mada-primary) !important;
+  border-color: var(--mada-primary) !important;
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] .btn-ghost {
+  background-color: transparent !important;
+  border-color: var(--mada-border) !important;
+  color: var(--mada-ink) !important;
+}
+html[data-theme="dark"] .btn-open,
+html[data-theme="dark"] .chip-emerald {
+  background-color: var(--mada-success) !important;
+  border-color: var(--mada-success) !important;
+  color: var(--mada-inverse-ink) !important;
+}
+html[data-theme="dark"] .btn-alert,
+html[data-theme="dark"] .chip-terracotta {
+  background-color: var(--mada-accent) !important;
+  border-color: var(--mada-accent) !important;
+  color: var(--mada-inverse-ink) !important;
+}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .recipe-column,
+html[data-theme="dark"] .escrow-card,
+html[data-theme="dark"] .drawer-panel {
+  background-color: var(--mada-panel);
+  border-color: var(--mada-border);
+}
+html[data-theme="dark"] .map-stall rect {
+  fill: var(--mada-map-node);
+}
+html[data-theme="dark"] .map-stall.selected rect {
+  fill: var(--mada-map-selected);
+}
+html[data-theme="dark"] .map-stall.selected .stall-code,
+html[data-theme="dark"] .map-stall.selected .stall-name,
+html[data-theme="dark"] .map-stall.selected .stall-sub {
+  fill: var(--mada-ink);
+}
+html[data-theme="dark"] .map-stall.open rect { stroke: var(--mada-success); }
+html[data-theme="dark"] .map-stall.auction rect { stroke: var(--mada-accent); }
+html[data-theme="dark"] .map-stall .status-dot { stroke: var(--mada-border); }
+html[data-theme="dark"] .map-stall.open .status-dot { fill: var(--mada-success); }
+
+html[data-theme="dark"] .blueprint {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--mada-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--mada-border) 45%, transparent) 1px, transparent 1px);
+}
+html[data-theme="dark"] .map-water { fill: #132c35; }
+html[data-theme="dark"] .map-quay,
+html[data-theme="dark"] .map-pier { fill: var(--mada-panel); stroke: var(--mada-border); }
+html[data-theme="dark"] .map-caption { fill: var(--mada-muted); }
+html[data-theme="dark"] .map-shore,
+html[data-theme="dark"] .map-bollard { stroke: var(--mada-muted); }
+
+html[data-theme="dark"] ::selection {
+  background-color: var(--mada-accent);
+  color: var(--mada-inverse-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, header, footer, .card, .input, .btn, .chip, .drawer-panel {
+    transition: none;
+  }
+}
+
+html[data-theme="dark"] .stall-code,
+html[data-theme="dark"] .stall-name,
+html[data-theme="dark"] .stall-sub {
+  fill: var(--mada-ink);
+}
+html[data-theme="dark"] .map-stall.closed .stall-code,
+html[data-theme="dark"] .map-stall.closed .stall-name {
+  fill: var(--mada-muted);
+}
+html[data-theme="dark"] [class~="accent-[#C85A32]"] { accent-color: var(--mada-accent) !important; }
+html[data-theme="dark"] [class~="accent-[#0B2D39]"] { accent-color: var(--mada-ink) !important; }

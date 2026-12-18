@@ -5,6 +5,49 @@
    globals.css so light, dark and Arabic (RTL) keep working.
    ========================================================== */
 
+/* Aqua Wave theme tokens. Keep the existing semantic token names so legacy
+   Tailwind utilities and components inherit the redesign without a second
+   theme system. */
+@theme inline {
+  --color-abyss: #04505f;
+  --color-trench: #032f3b;
+  --color-lagoon: #1196b6;
+  --color-sun: #ffe11a;
+}
+
+:root {
+  --color-limestone: #eff7fa;
+  --color-paper: #ffffff;
+  --color-line: #cfe2ea;
+  --color-gulf: #06323f;
+  --color-terracotta: #0a7f9c;
+  --color-emerald: #13805c;
+  --color-abyss: #04505f;
+  --color-trench: #032f3b;
+  --color-lagoon: #1196b6;
+  --color-sun: #ffe11a;
+  --font-display: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --radius-hair: 12px;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-limestone: #06212a;
+  --color-paper: #0b3340;
+  --color-line: #1d4c5a;
+  --color-gulf: #e3f3f7;
+  --color-terracotta: #4cc9e6;
+  --color-emerald: #54bd91;
+  --color-abyss: #04404d;
+  --color-trench: #021a22;
+  --color-lagoon: #1aa6c8;
+  --color-sun: #ffe11a;
+}
+
+html[data-theme="dark"] .map-water { fill: #08303c; }
+
 body { font-feature-settings: "ss01"; }
 
 /* Headings: friendly geometric sans, bold */
@@ -34,4 +77,112 @@ html[dir="rtl"] .font-display { letter-spacing: normal; font-weight: 700; }
   line-height: 1.2;
 }
 .pill-dark { background: rgb(3 47 59 / 0.85); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
-.pill-light { background: color-mix(in srgb, var(--color-terracotta) 12%, var(--color-paper)); color: var(--color-terra���q�^
+.pill-light { background: color-mix(in srgb, var(--color-terracotta) 12%, var(--color-paper)); color: var(--color-terracotta); }
+
+/* Buttons for use on deep-teal sections */
+.btn-sea {
+  background-color: var(--color-lagoon);
+  border-color: var(--color-lagoon);
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.5);
+}
+.btn-sea:hover:not(:disabled) { background-color: #fff; border-color: #fff; color: var(--color-abyss); }
+.btn-glass {
+  background-color: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.55);
+  color: #fff;
+}
+.btn-glass:hover:not(:disabled) { background-color: #fff; color: var(--color-abyss); border-color: #fff; }
+html[data-theme="dark"] .btn-sea,
+html[data-theme="dark"] .btn-glass { color: #fff !important; }
+html[data-theme="dark"] .btn-sea { background-color: var(--color-lagoon) !important; border-color: var(--color-lagoon) !important; }
+html[data-theme="dark"] .btn-glass { background-color: rgb(255 255 255 / 0.1) !important; border-color: rgb(255 255 255 / 0.55) !important; }
+html[data-theme="dark"] .btn-sea:hover:not(:disabled),
+html[data-theme="dark"] .btn-glass:hover:not(:disabled) { background-color: #fff !important; color: var(--color-abyss) !important; }
+html[data-theme="dark"] .btn-primary { color: #fff !important; background-color: #0e87a5 !important; border-color: #0e87a5 !important; }
+
+/* ── Rounded panels ─────────────────────────────────────── */
+/* Existing markup builds panels as `border bg-paper`; give them the new shape. */
+.border.bg-paper,
+.border-y.bg-paper { border-radius: 1.25rem; overflow: clip; }
+.border-y.bg-paper { border-top-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-right-width: 1px; }
+.border[class*="bg-terracotta/"],
+.border[class*="bg-emerald/"] { border-radius: 1rem; }
+.rounded-\[2px\] { border-radius: 0.75rem; }
+.card { box-shadow: 0 14px 30px -22px rgb(4 80 95 / 0.55); }
+html[data-theme="dark"] .card { box-shadow: none; }
+select.input { border-radius: 0.875rem; }
+.input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-terracotta) 25%, transparent); }
+
+/* ── Tiles (white cards on deep-teal bands) ─────────────── */
+.tile {
+  border-radius: 1.5rem;
+  background: var(--color-paper);
+  color: var(--color-gulf);
+  padding: 1.25rem;
+  box-shadow: 0 18px 36px -24px rgb(0 0 0 / 0.65);
+}
+.tile-num {
+  display: inline-grid;
+  place-items: center;
+  height: 2.25rem;
+  width: 2.25rem;
+  border-radius: 9999px;
+  background: var(--color-abyss);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+html[data-theme="dark"] .tile { background: var(--color-paper); color: var(--color-gulf); }
+
+.stat-tile {
+  border-radius: 1.25rem;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  padding: 1rem 1.25rem;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+.site-header {
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-line);
+}
+.nav-pill {
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-terracotta) 8%, var(--color-limestone));
+  padding: 0.25rem;
+}
+.nav-link {
+  border-radius: 9999px;
+  padding: 0.45rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-gulf) 80%, transparent);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.nav-link:hover { color: var(--color-terracotta); }
+.nav-link[aria-current="page"] { background: var(--color-terracotta); color: #fff; }
+html[data-theme="dark"] .nav-link[aria-current="page"] { background: #0e87a5; color: #fff !important; }
+
+/* ── Footer ─────────────────────────────────────────────── */
+.site-footer { background: var(--color-trench); color: #fff; }
+.site-footer a:hover { color: var(--color-sun); }
+
+/* Focus ring follows the accent */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--color-terracotta); }
+.hero-sea :where(a, button):focus-visible,
+.band-deep :where(a, button):focus-visible,
+.site-footer :where(a, button):focus-visible { outline-color: var(--color-sun); }
+
+::selection { background-color: var(--color-terracotta); color: #fff; }
+
+/* ── Extra shape rules for legacy markup ────────────────── */
+.blueprint { border-bottom-color: transparent; }
+span.border[class*="px-"],
+p.border[class*="px-"][class*="py-1"] { border-radius: 9999px; }
+.grid.border.border-line { border-radius: 9999px; overflow: clip; }
+.border.border-line[class*="bg-white"] { border-radius: 0.875rem; }
+.border-y.border-line:not(.bg-paper) { border-top-width: 1px; }
+

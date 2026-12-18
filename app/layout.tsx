@@ -36,4 +36,31 @@ export const metadata: Metadata = {
 /*
  * Applies the saved language before first paint so switching to Arabic
  * never flashes an LTR layout. Kept tiny and dependency-free.
- */¶»§q«^
+ */
+const preHydrationPreferences = `try{var l=localStorage.getItem("mada.lang");if(l==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl";}var t=localStorage.getItem("mada.theme");var d=t==="dark"||(t!=="light"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light";}`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" dir="ltr" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: preHydrationPreferences }} />
+        <LanguageProvider>
+          <Navbar />
+          <main className="min-h-[calc(100vh-8rem)]">{children}</main>
+          <Footer />
+        </LanguageProvider>
+      </body>
+    </html>
+  );
+}
