@@ -246,7 +246,7 @@ export function StallDrawer({
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleService(svc.id)}
-                            className="h-4 w-4 accent-[#0B2D39]"
+                            className="h-4 w-4 accent-[#06323F]"
                           />
                           <span>
                             {lang === "en" ? svc.name_en : svc.name_ar || svc.name_en}

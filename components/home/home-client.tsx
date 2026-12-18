@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n/language-context";
 import { HarborMap } from "@/components/map/harbor-map";
 import { GstClock } from "@/components/clock";
 import type { MarketSnapshot } from "@/lib/market";
+import { DhowArt, HeroArt, Pill, Wave } from "@/components/ui/aqua";
 
 const COORDS = "24.1014° N, 53.4856° E";
 
@@ -74,123 +75,128 @@ export function HomePage({
     },
   ];
 
+  const ar = lang === "ar";
+  const statusText = initial.stalls.some(
+    (stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"),
+  )
+    ? lang === "en"
+      ? `${initial.stalls.length} sample stalls`
+      : `${initial.stalls.length} أكشاك تجريبية`
+    : lang === "en"
+      ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} stalls marked open`
+      : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مسجلة كمفتوحة`;
+
   return (
     <>
-      {/* ── Compact Editorial Hero ────────────────────────────────────── */}
-      <section className="blueprint border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6 sm:pb-12 sm:pt-14">
-          <p className="label-mono flex items-center gap-2 text-gulf/60">
-            <span className="inline-block h-2 w-2 bg-terracotta" aria-hidden />
-            {t.hero.kicker}
-          </p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.06] text-gulf sm:text-5xl lg:text-6xl">
-            {t.hero.titleA}
-            <br />
-            <em className="text-terracotta not-italic">{t.hero.titleB}</em>
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-gulf/75">
-            {t.hero.lede}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href="#market" className="btn btn-primary">
-              {t.market.heading} ↓
-            </Link>
-            <Link href="/future-proposals#ai-recipes" className="btn btn-ghost">
-              {lang === "en" ? "Demo ideas" : "أفكار تجريبية"} →
-            </Link>
-            {!signedIn && (
-              <Link href="/signup" className="btn btn-ghost">
-                {t.hero.createAccount}
+      {/* ── Hero: deep-sea teal, wave edge ───────────────────────────── */}
+      <section className="hero-sea relative overflow-hidden text-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6 lg:pb-20 lg:pt-20">
+          <div>
+            <Pill>{t.hero.kicker}</Pill>
+            <h1 className="mt-5 max-w-2xl text-4xl font-extrabold leading-[1.08] sm:text-5xl lg:text-6xl">
+              {t.hero.titleA}
+              <br />
+              <span className="text-sun">{t.hero.titleB}</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/85">
+              {t.hero.lede}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link href="#market" className="btn btn-sea">
+                {t.market.heading}
+                <span aria-hidden>{ar ? "↙" : "↘"}</span>
               </Link>
-            )}
+              <Link href="/future-proposals#ai-recipes" className="btn btn-glass">
+                {ar ? "أفكار تجريبية" : "Demo ideas"}
+              </Link>
+              {!signedIn && (
+                <Link href="/signup" className="btn btn-glass">
+                  {t.hero.createAccount}
+                </Link>
+              )}
+            </div>
           </div>
+          <HeroArt className="mx-auto w-full max-w-sm drop-shadow-[0_30px_40px_rgba(0,0,0,0.35)] sm:max-w-md lg:max-w-none" />
         </div>
       </section>
+      <Wave from="var(--color-abyss)" to="var(--color-limestone)" />
 
-      {/* ── Data strip (live facts) ──────────────────────────────────── */}
-      <section className="border-b border-line bg-paper">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-line sm:grid-cols-2 lg:grid-cols-4 lg:divide-x rtl:lg:divide-x-reverse">
-          <div className="px-4 py-4 sm:px-6">
-            <p className="label-mono text-gulf/50">{t.hero.coordsLabel}</p>
-            <p dir="ltr" className="mt-1 whitespace-nowrap font-mono text-sm text-gulf">
-              {COORDS}
-            </p>
-          </div>
-          <div className="px-4 py-4 sm:px-6">
-            <p className="label-mono text-gulf/50">{t.hero.clockLabel}</p>
-            <p className="mt-1 text-gulf">
-              <GstClock className="text-sm" />
-            </p>
-          </div>
-          <div className="px-4 py-4 sm:px-6">
-            <p className="label-mono text-gulf/50">{t.hero.statusLabel}</p>
-            <p className="mt-1 font-mono text-sm text-emerald">
-              {initial.stalls.some((stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"))
-                ? (lang === "en" ? `${initial.stalls.length} SAMPLE STALLS` : `${initial.stalls.length} أكشاك تجريبية`)
-                : lang === "en"
-                  ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} STALLS MARKED OPEN`
-                  : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مسجلة كمفتوحة`}
-            </p>
-          </div>
-          <div className="px-4 py-4 sm:px-6">
-            <Link href="/future-proposals" className="group block">
-              <p className="label-mono text-gulf/50">{lang === "en" ? "ROADMAP" : "خارطة الطريق"}</p>
-              <p className="mt-1 font-mono text-sm text-gulf group-hover:text-terracotta">
-                {lang === "en" ? "Future proposals →" : "مقترحات مستقبلية ←"}
-              </p>
-              <p className="label-mono mt-0.5 text-gulf/40">
-                {lang === "en" ? "Not operational in this demo" : "غير مفعّلة في هذا العرض"}
-              </p>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Live harbor map + directory ──────────────────────────────── */}
-      <section id="market" className="scroll-mt-16 border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <p className="label-mono text-gulf/50">{t.market.kicker}</p>
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="font-display text-3xl text-gulf sm:text-4xl">
-              {t.market.heading}
+      {/* ── Port status (live facts) ─────────────────────────────────── */}
+      <section className="bg-limestone">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+          <DhowArt className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-md" />
+          <div>
+            <Pill tone="light">{ar ? "عن الميناء" : "About the port"}</Pill>
+            <h2 className="mt-4 max-w-xl text-3xl font-extrabold leading-tight text-gulf sm:text-4xl">
+              {ar ? "مباشر من ميناء المرفأ" : "Live from Al Mirfa Port"}
             </h2>
-            <Link
-              href="/vendor"
-              className="label-mono text-terracotta underline-offset-4 hover:underline"
-            >
-              {t.nav.vendor} →
-            </Link>
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-gulf/75">
+              {ar
+                ? "موقع الميناء والتوقيت المحلي وحالة السوق، تُحدَّث مع تحديث البائعين لأكشاكهم."
+                : "Port location, local time and market status, updated as vendors maintain their stalls."}
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="stat-tile sm:col-span-2">
+                <p className="text-xs font-medium text-gulf/60">{t.hero.coordsLabel}</p>
+                <p dir="ltr" className="mt-1 whitespace-nowrap font-mono text-sm font-medium text-gulf">
+                  {COORDS}
+                </p>
+              </div>
+              <div className="stat-tile">
+                <p className="text-xs font-medium text-gulf/60">{t.hero.clockLabel}</p>
+                <p className="mt-1 text-gulf">
+                  <GstClock className="text-sm" />
+                </p>
+              </div>
+              <div className="stat-tile">
+                <p className="text-xs font-medium text-gulf/60">{t.hero.statusLabel}</p>
+                <p className="mt-1 text-sm font-semibold text-emerald">{statusText}</p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="#market" className="btn btn-primary">
+                {t.market.heading}
+                <span aria-hidden>{ar ? "↙" : "↘"}</span>
+              </Link>
+              <Link href="/vendor" className="btn btn-ghost">
+                {t.nav.vendor}
+              </Link>
+            </div>
           </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gulf/70">
-            {t.market.subheading}
-          </p>
         </div>
-        <HarborMap initial={initial} />
       </section>
 
-      {/* ── How BAHRI.AI Works (4 Clean Cards) ───────────────────────────── */}
-      <section id="heritage" className="border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-          <p className="label-mono text-gulf/50">{t.pillars.kicker}</p>
-          <h2 className="mt-3 max-w-2xl font-display text-3xl text-gulf sm:text-4xl">
-            {t.pillars.heading}
-          </h2>
+      {/* ── Live harbor map + directory (carries its own heading) ────── */}
+      <div className="bg-limestone">
+        <HarborMap initial={initial} />
+      </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ── How BAHRI.AI works: deep-teal band with white tiles ──────── */}
+      <Wave from="var(--color-limestone)" to="var(--color-abyss)" variant={1} />
+      <section id="heritage" className="band-deep">
+        <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6">
+          <div className="text-center">
+            <Pill>{t.pillars.kicker}</Pill>
+            <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-extrabold leading-tight text-white sm:text-4xl">
+              {t.pillars.heading}
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {pillars.map((pillar) => (
               <article
                 key={pillar.id}
                 id={pillar.id}
-                className="card flex flex-col justify-between p-6 scroll-mt-24"
+                className="tile flex scroll-mt-24 flex-col justify-between"
               >
                 <div>
-                  <span className="font-mono text-xs text-gulf/50">{pillar.index}</span>
+                  <span className="tile-num">{pillar.index}</span>
                   {pillar.id !== "market" && (
-                    <span className="mt-3 inline-block border border-terracotta/50 px-2 py-1 label-mono text-[10px] text-terracotta">
-                      {lang === "en" ? "DEMO FEATURE FOR FUTURE" : "ميزة تجريبية للمستقبل"}
+                    <span className="mt-3 block w-fit rounded-full bg-terracotta/10 px-2.5 py-1 text-[11px] font-semibold text-terracotta">
+                      {lang === "en" ? "Demo feature for the future" : "ميزة تجريبية للمستقبل"}
                     </span>
                   )}
-                  <h3 className="mt-4 font-display text-2xl leading-snug text-gulf">
+                  <h3 className="mt-4 text-xl font-bold leading-snug text-gulf">
                     {pillar.title}
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-gulf/70">
@@ -199,9 +205,10 @@ export function HomePage({
                 </div>
                 <Link
                   href={pillar.href}
-                  className="label-mono mt-5 text-terracotta underline-offset-4 hover:underline"
+                  className="btn btn-primary btn-sm mt-5 self-start"
                 >
-                  {lang === "en" ? "Open" : "فتح"} →
+                  {lang === "en" ? "Open" : "فتح"}
+                  <span aria-hidden>{ar ? "←" : "→"}</span>
                 </Link>
               </article>
             ))}

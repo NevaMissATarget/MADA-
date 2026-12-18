@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/language-context";
+import { PageBanner } from "@/components/ui/aqua";
 
 const proposals = [
   {
@@ -80,18 +81,18 @@ export function FutureProposals() {
   const ar = lang === "ar";
 
   return (
-    <main dir={ar ? "rtl" : "ltr"} className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-      <p className="label-mono text-terracotta">{ar ? "خارطة الطريق" : "ROADMAP"}</p>
-      <h1 className="mt-3 font-display text-4xl text-gulf sm:text-5xl">
-        {ar ? "مقترحات مستقبلية" : "Future proposals"}
-      </h1>
-      <p className="mt-4 max-w-3xl text-base leading-relaxed text-gulf/70">
-        {ar
-          ? "هذه أفكار قيد الدراسة وليست خدمات تشغيلية في العرض الحالي. يركّز العرض الحالي على العثور على بائعي المأكولات البحرية، واستعراض معلومات البساط، ومعرفة الموقع والتواصل بعد اعتماد رقم الهاتف."
-          : "These are ideas under consideration, not operational services in the current demonstration. The current experience focuses on finding seafood sellers, viewing stall information, locating the stall and contacting a vendor after their phone number has been approved."}
-      </p>
-
-      <section className="mt-8 border border-terracotta/40 bg-paper p-5 sm:p-6" aria-label={ar ? "القائمة التجريبية" : "Sample menu"}>
+    <div dir={ar ? "rtl" : "ltr"}>
+      <PageBanner
+        kicker={ar ? "خارطة الطريق" : "Roadmap"}
+        title={ar ? "مقترحات مستقبلية" : "Future proposals"}
+        lede={
+          ar
+            ? "هذه أفكار قيد الدراسة وليست خدمات تشغيلية في العرض الحالي. يركّز العرض الحالي على العثور على بائعي المأكولات البحرية، واستعراض معلومات البساط، ومعرفة الموقع والتواصل بعد اعتماد رقم الهاتف."
+            : "These are ideas under consideration, not operational services in the current demonstration. The current experience focuses on finding seafood sellers, viewing stall information, locating the stall and contacting a vendor after their phone number has been approved."
+        }
+      />
+      <main className="mx-auto max-w-5xl px-4 pb-14 sm:px-6 sm:pb-20">
+      <section className="border border-terracotta/40 bg-paper p-5 sm:p-6" aria-label={ar ? "القائمة التجريبية" : "Sample menu"}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-3xl">
             <p className="label-mono text-terracotta">
@@ -151,5 +152,6 @@ export function FutureProposals() {
         ))}
       </div>
     </main>
+    </div>
   );
 }

@@ -48,7 +48,7 @@ export function MenuBoard({
   return (
     <div className="card overflow-hidden">
       {/* Header band — Gulf Navy */}
-      <div className="bg-gulf px-6 py-5 text-limestone sm:px-8">
+      <div className="bg-abyss px-6 py-5 text-white sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <span className="font-mono text-sm tracking-[0.2em]">
             BAHRI.AI
@@ -187,7 +187,7 @@ export function MenuBoard({
               {Array.from({ length: qr.size }, (_, y) =>
                 Array.from({ length: qr.size }, (_, x) =>
                   qr.isDark(x, y) ? (
-                    <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0B2D39" />
+                    <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#06323F" />
                   ) : null,
                 ),
               )}

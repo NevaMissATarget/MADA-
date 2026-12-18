@@ -13,12 +13,12 @@ const W = 1240;
 const H = 1754;
 const M = 80; // outer margin
 
-const LIMESTONE = "#F5F1E8";
-const PAPER = "#FBF9F3";
-const LINE = "#D6CFC2";
-const GULF = "#0B2D39";
-const TERRACOTTA = "#C85A32";
-const EMERALD = "#1A7F5A";
+const LIMESTONE = "#EFF7FA";
+const PAPER = "#FFFFFF";
+const LINE = "#CFE2EA";
+const GULF = "#06323F";
+const TERRACOTTA = "#0A7F9C";
+const EMERALD = "#13805C";
 
 const SERIF = '"Instrument Serif", Georgia, serif';
 const SANS = '"IBM Plex Sans", sans-serif';

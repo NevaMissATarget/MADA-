@@ -1,5 +1,6 @@
 "use client";
 
+import { PageBanner } from "@/components/ui/aqua";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -184,22 +185,17 @@ export default function TermsPage() {
 
   return (
     <div className="bg-limestone text-gulf">
-      <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="mb-10 border-b border-line pb-8 sm:mb-12">
-          <p className="label-mono mb-4 text-terracotta">{copy.eyebrow}</p>
-          <h1 className="font-display text-4xl leading-tight sm:text-5xl">
-            {copy.title}
-          </h1>
-          <p className="mt-5 max-w-3xl text-base leading-8 text-gulf/75">
-            {copy.intro}
-          </p>
-          <p className="mt-4 font-mono text-xs text-gulf/55">{copy.updated}</p>
-        </div>
-
+      <PageBanner
+        kicker={copy.eyebrow}
+        title={copy.title}
+        lede={copy.intro}
+        meta={copy.updated}
+      />
+      <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-6 sm:pb-20">
         <div className="space-y-9">
           {copy.sections.map((section) => (
             <section key={section.title} className="space-y-3">
-              <h2 className="font-display text-2xl">{section.title}</h2>
+              <h2 className="font-display text-2xl text-gulf">{section.title}</h2>
               {section.body.map((paragraph) => (
                 <p
                   key={paragraph}

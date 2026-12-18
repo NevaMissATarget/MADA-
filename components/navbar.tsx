@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { LanguageToggle } from "@/components/language-toggle";
@@ -24,6 +24,7 @@ const NAV_ITEMS: Array<{ key: NavItemKey; href: string }> = [
 export function Navbar() {
   const { t, lang } = useLanguage();
   const router = useRouter();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeUser, setActiveUser] = useState<ActiveUser | null>(null);
 
@@ -119,8 +120,15 @@ export function Navbar() {
       ? (lang === "ar" ? "مقترحات مستقبلية" : "Future proposals")
       : t.nav[key];
 
+  const isActive = (key: NavItemKey) =>
+    key === "market"
+      ? pathname === "/"
+      : key === "future"
+        ? pathname.startsWith("/future-proposals")
+        : pathname.startsWith("/vendor");
+
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-limestone">
+    <header className="site-header sticky top-0 z-50">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center" aria-label="BAHRI.AI">
           <Image
@@ -130,17 +138,18 @@ export function Navbar() {
             height={283}
             priority
             sizes="(max-width: 640px) 112px, 128px"
-            className="h-12 w-auto rounded-lg object-contain ring-1 ring-black/10"
+            className="h-12 w-auto rounded-2xl object-contain ring-1 ring-black/10"
           />
         </Link>
 
         {/* Simplified 4-item navigation */}
-        <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
+        <nav aria-label="Primary" className="nav-pill ms-2 hidden items-center gap-1 lg:flex">
           {NAV_ITEMS.map(({ key, href }) => (
             <Link
               key={key}
               href={href}
-              className="whitespace-nowrap text-sm text-gulf/80 transition-colors hover:text-terracotta"
+              aria-current={isActive(key) ? "page" : undefined}
+              className="nav-link"
             >
               {navLabel(key)}
             </Link>
@@ -209,27 +218,28 @@ export function Navbar() {
 
           <button
             type="button"
-            className="flex h-8 w-8 flex-col items-center justify-center gap-[5px] rounded-[2px] border border-line lg:hidden"
+            className="flex h-10 w-10 flex-col items-center justify-center gap-[5px] rounded-full border border-line bg-paper lg:hidden"
             aria-expanded={menuOpen}
             aria-label="Menu"
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <span className="block h-px w-4 bg-gulf" />
-            <span className="block h-px w-4 bg-gulf" />
-            <span className="block h-px w-4 bg-gulf" />
+            <span className="block h-0.5 w-4 rounded-full bg-gulf" />
+            <span className="block h-0.5 w-4 rounded-full bg-gulf" />
+            <span className="block h-0.5 w-4 rounded-full bg-gulf" />
           </button>
         </div>
       </div>
 
       {menuOpen && (
-        <div className="border-t border-line bg-limestone lg:hidden">
+        <div className="border-t border-line bg-paper lg:hidden">
           <nav aria-label="Mobile" className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
             <ul className="flex flex-col divide-y divide-line">
               {NAV_ITEMS.map(({ key, href }) => (
                 <li key={key}>
                   <Link
                     href={href}
-                    className="block py-3 text-sm text-gulf"
+                    aria-current={isActive(key) ? "page" : undefined}
+                    className="block py-3 text-sm font-medium text-gulf aria-[current=page]:text-terracotta"
                     onClick={() => setMenuOpen(false)}
                   >
                     {navLabel(key)}

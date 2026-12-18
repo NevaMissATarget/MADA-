@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./polish.css";
+import "./aqua.css";
 import { LanguageProvider } from "@/lib/i18n/language-context";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 
 /*
  * Typography system (see the brief):
- *  - Instrument Serif       → EN display headings
- *  - IBM Plex Sans          → EN UI
+ *  - Plus Jakarta Sans      → EN display headings and UI
  *  - IBM Plex Sans Arabic   → AR UI
  *  - IBM Plex Mono          → stall numbers, AED prices, coordinates, clock
  *
@@ -20,9 +20,8 @@ import { Footer } from "@/components/footer";
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2" +
   "?family=IBM+Plex+Mono:wght@400;500" +
-  "&family=IBM+Plex+Sans:wght@400;500;600;700" +
+  "&family=Plus+Jakarta+Sans:wght@400;500;600;700;800" +
   "&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700" +
-  "&family=Instrument+Serif:ital@0;1" +
   "&display=swap";
 
 export const metadata: Metadata = {

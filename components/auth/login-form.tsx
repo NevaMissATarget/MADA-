@@ -260,7 +260,7 @@ export function LoginForm() {
           }}
           className={`px-3 py-2 text-xs font-medium ${
             mode === "password" || mode === "forgot"
-              ? "bg-gulf text-limestone"
+              ? "bg-terracotta text-white"
               : "bg-paper text-gulf/70 hover:text-gulf"
           }`}
         >
@@ -275,7 +275,7 @@ export function LoginForm() {
           }}
           className={`px-3 py-2 text-xs font-medium ${
             mode === "otp"
-              ? "bg-gulf text-limestone"
+              ? "bg-terracotta text-white"
               : "bg-paper text-gulf/70 hover:text-gulf"
           }`}
         >
