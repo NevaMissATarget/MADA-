@@ -1,0 +1,37 @@
+/* ==========================================================
+   BAHRI.AI — Aqua Wave layer
+   Imported last. Shapes, sections and header/footer styling
+   for the teal wave redesign. Colours come from the tokens in
+   globals.css so light, dark and Arabic (RTL) keep working.
+   ========================================================== */
+
+body { font-feature-settings: "ss01"; }
+
+/* Headings: friendly geometric sans, bold */
+.font-display { font-weight: 800; letter-spacing: -0.015em; }
+html[dir="rtl"] .font-display { letter-spacing: normal; font-weight: 700; }
+
+/* ── Sections ───────────────────────────────────────────── */
+.hero-sea {
+  background:
+    radial-gradient(60rem 28rem at 85% -10%, rgb(255 255 255 / 0.18), transparent 60%),
+    linear-gradient(180deg, #0f93b4 0%, #0a6f87 48%, var(--color-abyss) 100%);
+}
+.band-deep {
+  background: linear-gradient(180deg, var(--color-abyss) 0%, var(--color-trench) 100%);
+  color: #fff;
+}
+
+/* Small pill label above headings */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pill-dark { background: rgb(3 47 59 / 0.85); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+.pill-light { background: color-mix(in srgb, var(--color-terracotta) 12%, var(--color-paper)); color: var(--color-terra���q�^

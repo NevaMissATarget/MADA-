@@ -15,7 +15,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
       onClick={toggleLang}
       aria-label={lang === "en" ? "التبديل إلى العربية" : "Switch to English"}
       title={lang === "en" ? "التبديل إلى العربية" : "Switch to English"}
-      className={`rounded-[2px] border border-line bg-transparent px-3 py-1.5 text-xs font-medium text-gulf transition-colors hover:border-gulf focus-visible:outline-2 focus-visible:outline-terracotta ${className}`}
+      className={`rounded-full border border-line bg-transparent px-3 py-1.5 text-xs font-medium text-gulf transition-colors hover:border-gulf focus-visible:outline-2 focus-visible:outline-terracotta ${className}`}
     >
       {lang === "en" ? (
         <span className="font-arabic">العربية</span>
