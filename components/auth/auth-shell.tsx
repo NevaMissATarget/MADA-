@@ -66,9 +66,11 @@ function GoogleMark() {
 export function GoogleButton({
   disabled,
   nextPath = "/",
+  signupRole,
 }: {
   disabled?: boolean;
   nextPath?: string;
+  signupRole?: "buyer" | "vendor";
 }) {
   const { t, lang } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -88,11 +90,16 @@ export function GoogleButton({
     try {
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
-      const safeNext = nextPath.startsWith("/") ? nextPath : "/";
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", safeNext);
+      if (signupRole) callbackUrl.searchParams.set("signup_role", signupRole);
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             access_type: "offline",
             prompt: "select_account",
