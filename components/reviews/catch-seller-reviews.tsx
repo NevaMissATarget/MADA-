@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/lib/i18n/language-context";
 import type { Catch } from "@/types/database";
 
@@ -51,14 +52,40 @@ export function CatchSellerReviews({
     code: string;
     name_en: string;
     name_ar: string;
+    vendor_id?: string | null;
+    status?: string;
+    is_demonstration?: boolean;
   };
 }) {
   const { lang } = useLanguage();
+  const router = useRouter();
   const isArabic = lang === "ar";
   const [expanded, setExpanded] = useState(false);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [enquiryMessage, setEnquiryMessage] = useState("");
+  const [enquirySubmitting, setEnquirySubmitting] = useState(false);
+  const [enquiryError, setEnquiryError] = useState<string | null>(null);
+  const [enquiryReference, setEnquiryReference] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState<SellerReviewsResponse | null>(null);
   const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("enquire") === lot.id) {
+      setExpanded(true);
+      setEnquiryOpen(true);
+      try {
+        const draft = window.sessionStorage.getItem(`bahri-enquiry-draft-${lot.id}`);
+        if (draft) {
+          setEnquiryMessage(draft);
+          window.sessionStorage.removeItem(`bahri-enquiry-draft-${lot.id}`);
+        }
+      } catch {
+        // The enquiry form remains usable if browser storage is unavailable.
+      }
+    }
+  }, [lot.id]);
 
   async function toggleDetails() {
     if (expanded) {
@@ -87,6 +114,61 @@ export function CatchSellerReviews({
       setLoading(false);
     }
   }
+
+  async function submitEnquiry(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!enquiryMessage.trim() || enquirySubmitting) return;
+    setEnquirySubmitting(true);
+    setEnquiryError(null);
+    setEnquiryReference(null);
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stallId: stall.id,
+          catchId: lot.id,
+          message: enquiryMessage.trim(),
+        }),
+      });
+      const result = await response.json() as {
+        enquiry?: { reference?: string };
+        message?: string;
+      };
+      if (response.status === 401) {
+        try {
+          window.sessionStorage.setItem(`bahri-enquiry-draft-${lot.id}`, enquiryMessage);
+        } catch {
+          // Do not block sign-in if the browser disables session storage.
+        }
+        const returnUrl = new URL(window.location.href);
+        returnUrl.searchParams.set("enquire", lot.id);
+        router.push(`/login?next=${encodeURIComponent(returnUrl.pathname + returnUrl.search)}`);
+        return;
+      }
+      if (!response.ok || !result.enquiry?.reference) {
+        throw new Error(result.message ?? (isArabic
+          ? "تعذر إرسال الاستفسار. حاول مرة أخرى."
+          : "Your enquiry could not be sent. Please try again."));
+      }
+      setEnquiryReference(result.enquiry.reference);
+      setEnquiryMessage("");
+    } catch (caught) {
+      setEnquiryError(caught instanceof Error ? caught.message : (isArabic
+        ? "تعذر إرسال الاستفسار. حاول مرة أخرى."
+        : "Your enquiry could not be sent. Please try again."));
+    } finally {
+      setEnquirySubmitting(false);
+    }
+  }
+
+  const canEnquire = Boolean(
+    stall.vendor_id &&
+    stall.status === "open" &&
+    !stall.is_demonstration &&
+    lot.status === "available" &&
+    lot.quantity_kg > 0
+  );
 
   const fishName = isArabic ? lot.species_ar : lot.species_en;
   const sellerName = summary?.sellerName ||
@@ -226,6 +308,79 @@ export function CatchSellerReviews({
                     {isArabic
                       ? "صفحة البائع متاحة، لكن التقييمات ستظهر بعد تفعيل جدول التقييمات في قاعدة البيانات."
                       : "Seller details are available. Buyer ratings and comments will appear once the reviews table is enabled."}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 border-t border-line pt-4">
+                {canEnquire ? (
+                  enquiryReference ? (
+                    <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+                      <p className="text-sm font-semibold text-gulf">
+                        {isArabic ? "تم إرسال الاستفسار بنجاح" : "Enquiry sent successfully"}
+                      </p>
+                      <p className="mt-1 font-mono text-sm text-emerald-700 dark:text-emerald-300">{enquiryReference}</p>
+                      <p className="mt-1 text-xs text-gulf/70">
+                        {isArabic ? "احتفظ بالرقم المرجعي لمتابعة المحادثة." : "Keep this reference to follow the conversation."}
+                      </p>
+                      <Link href="/enquiries" className="mt-3 inline-flex text-xs font-semibold text-terracotta underline-offset-4 hover:underline">
+                        {isArabic ? "عرض استفساراتي" : "View my enquiries"} →
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-gulf">
+                            {isArabic ? "هل لديك سؤال للبائع؟" : "Have a question for this seller?"}
+                          </p>
+                          <p className="mt-1 text-xs text-gulf/60">
+                            {isArabic ? "أرسل استفساراً خاصاً. يلزم تسجيل الدخول." : "Send a private enquiry. Sign-in is required."}
+                          </p>
+                        </div>
+                        {!enquiryOpen && (
+                          <button type="button" onClick={() => setEnquiryOpen(true)} className="btn btn-primary btn-sm">
+                            {isArabic ? "إرسال استفسار" : "Send enquiry"}
+                          </button>
+                        )}
+                      </div>
+                      {enquiryOpen && (
+                        <form onSubmit={(event) => void submitEnquiry(event)} className="space-y-2">
+                          <label htmlFor={`enquiry-${lot.id}`} className="text-xs font-semibold text-gulf">
+                            {isArabic ? "رسالتك إلى البائع" : "Your message to the seller"}
+                          </label>
+                          <textarea
+                            id={`enquiry-${lot.id}`}
+                            value={enquiryMessage}
+                            onChange={(event) => setEnquiryMessage(event.target.value)}
+                            rows={3}
+                            minLength={10}
+                            maxLength={2000}
+                            required
+                            placeholder={isArabic ? "اسأل عن الكمية أو السعر أو التوفر…" : "Ask about quantity, price or availability…"}
+                            className="w-full resize-y rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-gulf outline-none focus:border-terracotta"
+                          />
+                          {enquiryError && <p role="alert" className="text-xs text-red-600">{enquiryError}</p>}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[10px] text-gulf/50">{enquiryMessage.length}/2000</span>
+                            <div className="flex gap-2">
+                              <button type="button" onClick={() => { setEnquiryOpen(false); setEnquiryError(null); }} className="btn btn-ghost btn-sm">
+                                {isArabic ? "إلغاء" : "Cancel"}
+                              </button>
+                              <button type="submit" disabled={enquirySubmitting || enquiryMessage.trim().length < 10} className="btn btn-primary btn-sm">
+                                {enquirySubmitting ? (isArabic ? "جارٍ الإرسال…" : "Sending…") : (isArabic ? "إرسال إلى البائع" : "Send to seller")}
+                              </button>
+                            </div>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <p className="text-xs text-gulf/55">
+                    {isArabic
+                      ? "الاستفسارات غير متاحة لهذا الإعلان حالياً."
+                      : "Enquiries are not available for this listing right now."}
                   </p>
                 )}
               </div>

@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+*.tsbuildinfo
+.next/
+out/
+dist/
+build/
+
+# Local environment and deployment settings
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Supabase local state and temporary files
+supabase/.temp/
+supabase/.branches/
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
