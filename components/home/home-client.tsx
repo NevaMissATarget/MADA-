@@ -7,6 +7,7 @@ import { HarborMap } from "@/components/map/harbor-map";
 import { GstClock } from "@/components/clock";
 import type { MarketSnapshot } from "@/lib/market";
 import { DhowArt, HeroArt, Pill, Wave } from "@/components/ui/aqua";
+import { DemoModeNotice } from "@/components/demo/demo-mode-notice";
 
 const COORDS = "24.1014° N, 53.4856° E";
 
@@ -49,8 +50,8 @@ export function HomePage({
       index: "02",
       title: lang === "en" ? "AI recipe ideas" : "أفكار وصفات بالذكاء الاصطناعي",
       body: lang === "en"
-        ? "Demo idea only. AI-generated seafood recipes are not enabled in this demonstration."
-        : "فكرة تجريبية فقط. وصفات المأكولات البحرية المولدة بالذكاء الاصطناعي غير مفعّلة في هذا العرض.",
+        ? "Future versions may suggest recipes based on available seafood. AI recipe suggestions are not available in this demonstration."
+        : "قد تقترح الإصدارات المستقبلية وصفات بناءً على المأكولات البحرية المتاحة. اقتراحات الوصفات بالذكاء الاصطناعي غير متاحة في هذا العرض.",
       href: "/future-proposals#ai-recipes",
     },
     {
@@ -76,18 +77,15 @@ export function HomePage({
   ];
 
   const ar = lang === "ar";
-  const statusText = initial.stalls.some(
-    (stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"),
-  )
-    ? lang === "en"
-      ? `${initial.stalls.length} sample stalls`
-      : `${initial.stalls.length} أكشاك تجريبية`
-    : lang === "en"
-      ? `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} stalls marked open`
-      : `${initial.stalls.filter((s) => s.status !== "closed").length} / ${initial.stalls.length} أكشاك مسجلة كمفتوحة`;
+  const statusText = lang === "en"
+    ? "Sample seller profiles"
+    : "ملفات بائعين تجريبية";
 
   return (
     <>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        <DemoModeNotice />
+      </div>
       {/* ── Hero: deep-sea teal, wave edge ───────────────────────────── */}
       <section className="hero-sea relative overflow-hidden text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6 lg:pb-20 lg:pt-20">
@@ -121,19 +119,19 @@ export function HomePage({
       </section>
       <Wave from="var(--color-abyss)" to="var(--color-limestone)" />
 
-      {/* ── Port status (live facts) ─────────────────────────────────── */}
+      {/* ── Demonstration directory context ─────────────────────────── */}
       <section className="bg-limestone">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <DhowArt className="mx-auto w-full max-w-xs sm:max-w-sm lg:max-w-md" />
           <div>
             <Pill tone="light">{ar ? "عن الميناء" : "About the port"}</Pill>
             <h2 className="mt-4 max-w-xl text-3xl font-extrabold leading-tight text-gulf sm:text-4xl">
-              {ar ? "مباشر من ميناء المرفأ" : "Live from Al Mirfa Port"}
+              {ar ? "استكشف سوق المأكولات البحرية في المرفأ" : "Explore Al Mirfa Fish Market"}
             </h2>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-gulf/75">
               {ar
-                ? "موقع الميناء والتوقيت المحلي وحالة السوق، تُحدَّث مع تحديث البائعين لأكشاكهم."
-                : "Port location, local time and market status, updated as vendors maintain their stalls."}
+                ? "دليل تجريبي للمأكولات البحرية يضم ملفات بائعين وقوائم توضيحية فقط."
+                : "Demonstration seafood directory."}
             </p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="stat-tile sm:col-span-2">
@@ -149,7 +147,7 @@ export function HomePage({
                 </p>
               </div>
               <div className="stat-tile">
-                <p className="text-xs font-medium text-gulf/60">{t.hero.statusLabel}</p>
+                <p className="text-xs font-medium text-gulf/60">{ar ? "حالة الدليل" : "Directory status"}</p>
                 <p className="mt-1 text-sm font-semibold text-emerald">{statusText}</p>
               </div>
             </div>
@@ -203,13 +201,23 @@ export function HomePage({
                     {pillar.body}
                   </p>
                 </div>
-                <Link
-                  href={pillar.href}
-                  className="btn btn-primary btn-sm mt-5 self-start"
-                >
-                  {lang === "en" ? "Open" : "فتح"}
-                  <span aria-hidden>{ar ? "←" : "→"}</span>
-                </Link>
+                {pillar.id === "recipes" ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="btn btn-ghost btn-sm mt-5 self-start cursor-not-allowed opacity-90"
+                  >
+                    {lang === "en" ? "Coming Soon — AI Recipe Suggestions" : "قريباً — اقتراحات وصفات بالذكاء الاصطناعي"}
+                  </button>
+                ) : (
+                  <Link
+                    href={pillar.href}
+                    className="btn btn-primary btn-sm mt-5 self-start"
+                  >
+                    {lang === "en" ? "Open" : "فتح"}
+                    <span aria-hidden>{ar ? "←" : "→"}</span>
+                  </Link>
+                )}
               </article>
             ))}
           </div>

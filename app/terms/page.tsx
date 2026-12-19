@@ -1,6 +1,7 @@
 "use client";
 
 import { PageBanner } from "@/components/ui/aqua";
+import { DemoModeNotice } from "@/components/demo/demo-mode-notice";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/language-context";
 
@@ -9,83 +10,64 @@ const terms = {
     eyebrow: "BAHRI.AI · LEGAL",
     title: "Terms of Service",
     intro:
-      "These terms explain the basic rules for using BAHRI.AI. By accessing or using the website, you agree to these terms. If you do not agree, please do not use the service.",
-    updated: "Last updated: 14 December 2026",
+      "These terms explain the rules for using BAHRI.AI. By accessing or using the website, you agree to these terms. If you do not agree, please do not use the website.",
+    updated: "Last updated: 19 December 2026",
     sections: [
       {
         title: "1. About BAHRI.AI",
         body: [
-          "BAHRI.AI is a digital community and information platform for Al Mirfa Port. It provides features such as fish-market listings, vendor information, recipes, reservations and a community-impact ledger.",
-          "The website is provided as a platform to help users discover information and connect. It does not itself sell or guarantee the quality, availability, safety or legality of products listed by independent vendors.",
+          "BAHRI.AI is currently a demonstration prototype illustrating a possible seafood directory and community platform for Al Mirfa. It is provided for demonstration and evaluation, not as an operational marketplace.",
+          "The current prototype is not connected to live vendors or live seafood inventory. Seller profiles, seafood listings, prices, quantities, opening information and availability shown in the directory are illustrative sample data only.",
         ],
       },
       {
         title: "2. Accounts and eligibility",
         body: [
           "You must provide accurate information when creating an account and keep your sign-in credentials secure. You are responsible for activity carried out through your account.",
-          "You must be legally able to use the service. If you use the website on behalf of another person or organisation, you confirm that you have authority to do so.",
+          "You must be legally able to use the website. If you use the website on behalf of another person or organisation, you confirm that you have authority to do so.",
         ],
       },
       {
-        title: "3. Market listings and vendor responsibilities",
+        title: "3. Demonstration listings and information",
         body: [
-          "Market listings, catch details, prices, opening status and contact information may be submitted or updated by vendors. Vendors are responsible for ensuring that their listings are accurate, lawful and kept up to date.",
-          "Availability, weights, grades and prices can change. Confirm important details directly with the relevant vendor before travelling, placing an order or making a payment. Any purchase is made directly with the vendor unless the website expressly states otherwise.",
+          "Sample seller profiles and seafood listings are included only to demonstrate how the proposed directory may look and work. They do not identify active participating vendors, confirm that a stall is open, or represent stock that can be purchased.",
+          "Do not rely on sample prices, quantities, grades, hours, contact details or availability when making travel, purchasing or business decisions. A displayed map location identifies the general demonstration context and is not confirmation that a listed seller or product is present there.",
         ],
       },
       {
-        title: "4. Reservations and escrow information",
+        title: "4. Features that are not currently operational",
         body: [
-          "Where a reservation feature is available, the displayed reservation window, pickup deadline and cancellation terms apply to that booking. Review the terms shown before confirming.",
-          "Unless a payment flow is expressly provided on the website, BAHRI.AI does not collect the purchase price for fish or other goods. Payment and collection arrangements are made with the vendor. Any displayed penalty or allocation information is subject to the reservation terms shown at the time of booking.",
+          "The current BAHRI.AI prototype does not provide confirmed reservations or bookings. Any reservation, VIP booking, pickup window, escrow or cancellation flow shown in a mock-up or described in future proposals is not an active service and does not create a booking.",
+          "The prototype does not accept or process online payments, collect purchase prices, hold funds, or complete sales. It does not currently facilitate active vendor transactions or act as an agent, broker or payment intermediary between buyers and sellers.",
+          "The prototype does not collect, process, verify or distribute community donations or contributions. No ledger entry, sample amount, beneficiary name or community-impact concept displayed in the prototype is proof of a donation, partnership, transfer or receipt.",
+          "Reservations and bookings, online payments, vendor transactions, escrow and verified community contributions are potential future features only. They are not currently operational services offered by BAHRI.AI.",
         ],
       },
       {
-        title: "5. Community-impact and donation ledger",
+        title: "5. User conduct and submitted content",
         body: [
-          "The website may display records of contributions associated with eligible transactions. Ledger entries are intended to provide visibility into amounts recorded by the platform; they are not, by themselves, a receipt issued by a charity or proof that a particular beneficiary has received funds or goods.",
-          "Where a named charitable organisation or beneficiary is shown, users should rely on the details and supporting records published by that organisation for confirmation of receipt. Do not treat the ledger as personal financial, tax or donation advice.",
+          "You agree not to misuse the website, interfere with its operation, attempt unauthorised access, impersonate another person, or submit content that is unlawful, deceptive, abusive or harmful.",
+          "You are responsible for content you submit and confirm that you have the rights needed to share it. You allow the prototype to display submitted content only to the extent necessary for its demonstration and evaluation.",
         ],
       },
       {
-        title: "6. Acceptable use",
+        title: "6. External services and links",
         body: [
-          "You agree not to misuse the website, interfere with its operation, attempt unauthorised access, submit misleading or unlawful content, impersonate another person, or use the service to harass, defraud or harm others.",
-          "We may restrict or suspend access where reasonably necessary to protect users, vendors, the platform or the integrity of its information.",
+          "The website may display links to external services, including map providers. Those services are operated independently and are subject to their own terms and privacy practices. BAHRI.AI does not control or guarantee their availability or accuracy.",
         ],
       },
       {
-        title: "7. Content and intellectual property",
+        title: "7. Disclaimer and limitation",
         body: [
-          "The website and its design, software, branding and original content are protected by applicable intellectual-property laws. You may use the website for its intended personal or business purposes, but may not copy, republish or commercially exploit substantial parts of it without permission.",
-          "You retain responsibility for content you submit and confirm that you have the rights needed to share it. You allow the platform to display and use that content as needed to operate and improve the service.",
+          "The prototype is provided on an “as is” and “as available” basis for demonstration purposes. To the extent permitted by applicable law, BAHRI.AI makes no guarantee that sample information is accurate, complete, current or suitable for a particular purpose.",
+          "Nothing on the website is an offer to sell seafood, confirmation of a vendor relationship, confirmation of availability, or a promise that a proposed feature will be launched. You should not make financial, purchasing or travel decisions based on illustrative data.",
         ],
       },
       {
-        title: "8. Availability and disclaimers",
+        title: "8. Privacy, changes and contact",
         body: [
-          "We aim to keep BAHRI.AI useful and available, but features, listings and data may be delayed, incomplete, interrupted or unavailable. The website is provided on an “as is” and “as available” basis to the extent permitted by law.",
-          "To the extent permitted by law, we do not guarantee uninterrupted access or warrant that information on the website will always be accurate, complete or current. Nothing in these terms excludes rights or remedies that cannot legally be excluded.",
-        ],
-      },
-      {
-        title: "9. Limitation of liability",
-        body: [
-          "To the extent permitted by applicable law, BAHRI.AI and the people operating it will not be liable for indirect or consequential loss, loss of profits, loss of data, or disputes arising from dealings between users and independent vendors.",
-          "Nothing in these terms limits liability where doing so would be unlawful, including liability that cannot be excluded under applicable consumer-protection law.",
-        ],
-      },
-      {
-        title: "10. Privacy",
-        body: [
-          "Use of personal information is also governed by the website’s privacy information and applicable law. Please avoid posting sensitive personal information in public fields, listings or messages.",
-        ],
-      },
-      {
-        title: "11. Changes and contact",
-        body: [
-          "We may update these terms as the website changes. The updated version will be posted on this page with a revised date. Continued use after an update means you accept the revised terms.",
-          "For questions about these terms or the website, use the contact details provided on the relevant vendor or website page. Do not rely on this page as a substitute for obtaining independent legal advice.",
+          "Use of personal information is also governed by the website's privacy information and applicable law. Please avoid placing sensitive personal information in public fields, sample listings or messages.",
+          "We may update these terms as the prototype changes. The revised version will be posted on this page with an updated date. For questions about these terms or the demonstration, use the contact information published on the website. This page is not a substitute for independent legal advice.",
         ],
       },
     ],
@@ -95,83 +77,64 @@ const terms = {
     eyebrow: "BAHRI.AI · الشؤون القانونية",
     title: "شروط الاستخدام",
     intro:
-      "توضح هذه الشروط القواعد الأساسية لاستخدام منصة BAHRI.AI. باستخدام الموقع أو الدخول إليه، فإنك توافق على هذه الشروط. إذا لم توافق عليها، يُرجى عدم استخدام الخدمة.",
-    updated: "آخر تحديث: ١٤ ديسمبر ٢٠٢٦",
+      "توضح هذه الشروط قواعد استخدام BAHRI.AI. بدخولك إلى الموقع أو استخدامه، فإنك توافق على هذه الشروط. إذا لم توافق عليها، يُرجى عدم استخدام الموقع.",
+    updated: "آخر تحديث: ١٩ ديسمبر ٢٠٢٦",
     sections: [
       {
         title: "١. نبذة عن BAHRI.AI",
         body: [
-          "BAHRI.AI منصة رقمية مجتمعية ومعلوماتية لميناء المرفأ، وتوفر خدمات مثل عروض سوق السمك ومعلومات البائعين والوصفات والحجوزات وسجل الأثر المجتمعي.",
-          "يُقدَّم الموقع كمنصة تساعد المستخدمين على اكتشاف المعلومات والتواصل. ولا يبيع الموقع بنفسه المنتجات التي يعرضها البائعون المستقلون، ولا يضمن جودتها أو توفرها أو سلامتها أو قانونيتها.",
+          "BAHRI.AI هو حالياً نموذج أولي توضيحي يعرض تصوراً محتملاً لدليل للمأكولات البحرية ومنصة مجتمعية للمرفأ. وقد أُعدّ للعرض والتقييم، وليس كسوق إلكتروني تشغيلي.",
+          "النموذج الحالي غير متصل ببائعين فعليين أو بمخزون مأكولات بحرية مباشر. ملفات البائعين وقوائم المأكولات البحرية والأسعار والكميات ومعلومات ساعات العمل والتوفر المعروضة في الدليل هي بيانات نموذجية افتراضية للتوضيح فقط.",
         ],
       },
       {
         title: "٢. الحسابات والأهلية",
         body: [
           "يجب تقديم معلومات صحيحة عند إنشاء الحساب والمحافظة على سرية بيانات تسجيل الدخول. وتتحمل مسؤولية النشاط الذي يتم من خلال حسابك.",
-          "يجب أن تكون مؤهلاً قانونياً لاستخدام الخدمة. وإذا استخدمت الموقع نيابةً عن شخص أو جهة أخرى، فأنت تؤكد امتلاكك الصلاحية اللازمة لذلك.",
+          "يجب أن تكون مؤهلاً قانونياً لاستخدام الموقع. وإذا استخدمت الموقع نيابةً عن شخص أو جهة أخرى، فأنت تؤكد امتلاكك الصلاحية اللازمة لذلك.",
         ],
       },
       {
-        title: "٣. عروض السوق ومسؤوليات البائعين",
+        title: "٣. القوائم والمعلومات التوضيحية",
         body: [
-          "قد يضيف البائعون عروض السوق وتفاصيل الصيد والأسعار وحالة الفتح وبيانات التواصل أو يعدّلونها. ويتحمل البائع مسؤولية دقة معلوماته ومشروعيتها وتحديثها.",
-          "قد تتغير الكميات والأوزان والدرجات والأسعار ومدى التوفر. يُرجى تأكيد التفاصيل المهمة مباشرةً مع البائع المعني قبل التوجه إليه أو الطلب أو الدفع. وتتم أي عملية شراء مباشرةً مع البائع ما لم يوضح الموقع خلاف ذلك صراحةً.",
+          "تُعرض ملفات البائعين وقوائم المأكولات البحرية النموذجية فقط لتوضيح الشكل والطريقة المحتملين للدليل المقترح. وهي لا تعرّف ببائعين مشاركين فعلياً، ولا تؤكد أن بساطاً معيناً مفتوح، ولا تمثل مخزوناً متاحاً للشراء.",
+          "لا تعتمد على الأسعار أو الكميات أو درجات الجودة أو ساعات العمل أو بيانات الاتصال أو التوفر النموذجية عند اتخاذ قرارات السفر أو الشراء أو الأعمال. ويشير موقع الخريطة إلى السياق العام للعرض التوضيحي، ولا يؤكد وجود بائع أو منتج مدرج في ذلك المكان.",
         ],
       },
       {
-        title: "٤. الحجوزات ومعلومات الضمان",
+        title: "٤. الخدمات غير التشغيلية حالياً",
         body: [
-          "عند توفر خدمة الحجز، تنطبق على الحجز نافذة الحجز وموعد الاستلام وشروط الإلغاء المعروضة. يُرجى مراجعة الشروط الظاهرة قبل التأكيد.",
-          "ما لم يوفر الموقع صراحةً وسيلة للدفع، لا تجمع BAHRI.AI ثمن السمك أو السلع الأخرى. ويتم ترتيب الدفع والاستلام مع البائع. وتخضع أي غرامة أو مبالغ مخصصة معروضة لشروط الحجز الظاهرة وقت إتمامه.",
+          "لا يوفر نموذج BAHRI.AI الحالي حجوزات أو مواعيد مؤكدة. وأي حجز أو حجز لكبار الشخصيات أو موعد استلام أو ضمان مالي أو إجراء إلغاء يظهر في نموذج تصميمي أو يُذكر ضمن المقترحات المستقبلية ليس خدمة نشطة ولا ينشئ حجزاً.",
+          "لا يقبل النموذج المدفوعات عبر الإنترنت ولا يعالجها، ولا يجمع أسعار المشتريات، ولا يحتفظ بالأموال، ولا يُتم عمليات البيع. كما أنه لا يسهّل حالياً معاملات فعلية بين البائعين ولا يعمل وكيلاً أو وسيطاً أو جهة معالجة للمدفوعات بين المشترين والبائعين.",
+          "لا يجمع النموذج التبرعات أو المساهمات المجتمعية ولا يعالجها أو يتحقق منها أو يوزعها. وأي قيد في سجل أو مبلغ نموذجي أو اسم مستفيد أو فكرة للأثر المجتمعي تظهر في النموذج ليست دليلاً على تبرع أو شراكة أو تحويل أو استلام.",
+          "تُعد الحجوزات والمدفوعات عبر الإنترنت ومعاملات البائعين والضمان المالي والمساهمات المجتمعية الموثقة ميزات مستقبلية محتملة فقط، وليست خدمات تشغيلية تقدمها BAHRI.AI حالياً.",
         ],
       },
       {
-        title: "٥. سجل الأثر المجتمعي والتبرعات",
+        title: "٥. سلوك المستخدم والمحتوى المرسل",
         body: [
-          "قد يعرض الموقع سجلات للمساهمات المرتبطة بالمعاملات المؤهلة. وتهدف قيود السجل إلى إظهار المبالغ التي سجلتها المنصة، لكنها لا تُعد بحد ذاتها إيصالاً صادراً عن جهة خيرية أو دليلاً على استلام مستفيد معين للأموال أو السلع.",
-          "عند ذكر جهة خيرية أو مستفيد بالاسم، يُرجى الرجوع إلى التفاصيل والسجلات المنشورة من تلك الجهة لتأكيد الاستلام. ولا يُعد السجل استشارة مالية أو ضريبية أو نصيحة بشأن التبرع.",
+          "تتعهد بعدم إساءة استخدام الموقع أو تعطيل عمله أو محاولة الوصول غير المصرح به أو انتحال شخصية الغير أو إرسال محتوى غير قانوني أو مضلل أو مسيء أو ضار.",
+          "تتحمل مسؤولية المحتوى الذي ترسله وتؤكد امتلاكك الحقوق اللازمة لمشاركته. وتسمح للنموذج بعرض المحتوى المرسل بالقدر اللازم للعرض والتقييم فقط.",
         ],
       },
       {
-        title: "٦. الاستخدام المقبول",
+        title: "٦. الخدمات والروابط الخارجية",
         body: [
-          "تتعهد بعدم إساءة استخدام الموقع أو تعطيل عمله أو محاولة الوصول غير المصرح به أو نشر محتوى مضلل أو غير قانوني أو انتحال شخصية الغير أو استخدام الخدمة لمضايقة الآخرين أو الاحتيال عليهم أو إيذائهم.",
-          "يجوز لنا تقييد الوصول أو تعليقه عند الضرورة المعقولة لحماية المستخدمين أو البائعين أو المنصة أو سلامة المعلومات.",
+          "قد يعرض الموقع روابط لخدمات خارجية، بما فيها مزودو الخرائط. وتُدار هذه الخدمات بشكل مستقل وتخضع لشروطها وممارسات الخصوصية الخاصة بها. ولا تتحكم BAHRI.AI في توفرها أو دقتها ولا تضمنهما.",
         ],
       },
       {
-        title: "٧. المحتوى والملكية الفكرية",
+        title: "٧. إخلاء المسؤولية والحدود",
         body: [
-          "يخضع الموقع وتصميمه وبرمجياته وعلامته التجارية ومحتواه الأصلي لقوانين الملكية الفكرية المعمول بها. ويجوز لك استخدام الموقع لأغراضه الشخصية أو التجارية المقصودة، لكن لا يجوز نسخ أجزاء جوهرية منه أو إعادة نشرها أو استغلالها تجارياً دون إذن.",
-          "تتحمل مسؤولية المحتوى الذي ترسله وتؤكد امتلاكك الحقوق اللازمة لمشاركته. وتمنح المنصة الإذن بعرض ذلك المحتوى واستخدامه بالقدر اللازم لتشغيل الخدمة وتحسينها.",
+          "يُقدَّم النموذج الأولي «كما هو» و«حسب التوفر» لأغراض العرض التوضيحي. وبالقدر الذي يسمح به القانون المعمول به، لا تقدم BAHRI.AI أي ضمان بأن المعلومات النموذجية دقيقة أو مكتملة أو حديثة أو مناسبة لغرض معين.",
+          "لا يشكل أي محتوى في الموقع عرضاً لبيع المأكولات البحرية أو تأكيداً لعلاقة مع بائع أو تأكيداً للتوفر أو وعداً بإطلاق ميزة مقترحة. ولا ينبغي اتخاذ قرارات مالية أو شرائية أو متعلقة بالسفر بناءً على البيانات التوضيحية.",
         ],
       },
       {
-        title: "٨. التوفر وإخلاء المسؤولية",
+        title: "٨. الخصوصية والتعديلات والتواصل",
         body: [
-          "نسعى إلى إبقاء BAHRI.AI مفيداً ومتاحاً، لكن قد تتأخر بعض الميزات أو العروض أو البيانات أو تكون غير مكتملة أو منقطعة أو غير متاحة. ويُقدَّم الموقع «كما هو» و«حسب التوفر» بالقدر الذي يسمح به القانون.",
-          "وبالقدر الذي يسمح به القانون، لا نضمن استمرار الوصول دون انقطاع ولا نضمن أن تكون المعلومات دقيقة أو كاملة أو محدثة دائماً. ولا تستبعد هذه الشروط أي حقوق أو وسائل انتصاف لا يجوز استبعادها قانوناً.",
-        ],
-      },
-      {
-        title: "٩. حدود المسؤولية",
-        body: [
-          "بالقدر الذي يسمح به القانون المعمول به، لا تتحمل BAHRI.AI أو الجهات القائمة على تشغيلها المسؤولية عن الخسائر غير المباشرة أو التبعية أو خسارة الأرباح أو البيانات أو النزاعات الناشئة عن تعاملات المستخدمين مع البائعين المستقلين.",
-          "لا تحد هذه الشروط من أي مسؤولية يكون استبعادها مخالفاً للقانون، بما في ذلك المسؤولية التي لا يجوز استبعادها بموجب قوانين حماية المستهلك.",
-        ],
-      },
-      {
-        title: "١٠. الخصوصية",
-        body: [
-          "يخضع استخدام المعلومات الشخصية أيضاً لبيان الخصوصية الخاص بالموقع والقوانين المعمول بها. يُرجى تجنب نشر المعلومات الشخصية الحساسة في الحقول أو العروض أو الرسائل العامة.",
-        ],
-      },
-      {
-        title: "١١. التعديلات والتواصل",
-        body: [
-          "قد نحدّث هذه الشروط مع تطور الموقع. وستُنشر النسخة المحدثة في هذه الصفحة مع تعديل تاريخ التحديث. ويعني استمرارك في استخدام الموقع بعد التحديث موافقتك على الشروط المعدلة.",
-          "للاستفسارات المتعلقة بهذه الشروط أو الموقع، استخدم بيانات التواصل الواردة في صفحة البائع المعني أو صفحة الموقع. ولا تُعد هذه الصفحة بديلاً عن الحصول على استشارة قانونية مستقلة.",
+          "يخضع استخدام المعلومات الشخصية أيضاً لبيان الخصوصية المنشور على الموقع والقوانين المعمول بها. يُرجى تجنب وضع معلومات شخصية حساسة في الحقول العامة أو القوائم النموذجية أو الرسائل.",
+          "قد نحدّث هذه الشروط مع تطور النموذج الأولي. وستُنشر النسخة المعدلة في هذه الصفحة مع تاريخ تحديث جديد. وللاستفسارات المتعلقة بهذه الشروط أو العرض التوضيحي، استخدم بيانات التواصل المنشورة على الموقع. ولا تُعد هذه الصفحة بديلاً عن الاستشارة القانونية المستقلة.",
         ],
       },
     ],
@@ -192,6 +155,7 @@ export default function TermsPage() {
         meta={copy.updated}
       />
       <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-6 sm:pb-20">
+        <DemoModeNotice className="mb-9" />
         <div className="space-y-9">
           {copy.sections.map((section) => (
             <section key={section.title} className="space-y-3">

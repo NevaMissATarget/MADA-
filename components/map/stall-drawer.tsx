@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { CatchSellerReviews } from "@/components/reviews/catch-seller-reviews";
 import type { Catch, Stall } from "@/types/database";
+import { DemoModeNotice } from "@/components/demo/demo-mode-notice";
 
 /**
  * Slide-over manifest drawer for one stall: hours, advance-order phone/WhatsApp,
@@ -39,17 +40,13 @@ export function StallDrawer({
 
   const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
   const statusLabel = isDemonstration
-    ? (lang === "en" ? "Demo status" : "حالة تجريبية")
-    : stall.status === "open" && stall.hours_confirmed_at
-      ? (lang === "en" ? "Vendor-confirmed open" : "مفتوح بتأكيد البائع")
-      : stall.status === "closed"
-        ? t.market.legend.closed
-        : stall.status === "auction"
-          ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
-          : (lang === "en" ? "Hours unconfirmed" : "ساعات العمل غير مؤكدة");
+    ? (lang === "en" ? "Sample seller profile" : "ملف بائع تجريبي")
+    : stall.status === "auction"
+      ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
+      : (lang === "en" ? "Sample seller profile" : "ملف بائع تجريبي");
 
   const hours = lang === "en" ? stall.hours_en : stall.hours_ar;
-  const verifiedContact = stall.contact_verification_status === "approved";
+  const verifiedContact = !isDemonstration && stall.contact_verification_status === "approved";
   const waDigits = stall.phone ? stall.phone.replace(/[^\d]/g, "") : null;
   const services = useMemo(() => stall.services ?? [], [stall.services]);
 
@@ -139,16 +136,7 @@ export function StallDrawer({
         </header>
 
         <div className="flex flex-col gap-5 px-5 py-5">
-          {isDemonstration && (
-            <div role="note" className="border border-terracotta/50 bg-terracotta/5 px-3 py-2">
-              <p className="label-mono text-terracotta">
-                {lang === "en" ? "DEMONSTRATION PROFILE" : "ملف تجريبي"}
-              </p>
-              <p className="mt-1 text-xs text-gulf/70">
-                {lang === "en" ? "This is sample information, not a real seller or live market inventory." : "هذه معلومات نموذجية وليست بائعًا حقيقيًا أو مخزونًا فعليًا في السوق."}
-              </p>
-            </div>
-          )}
+          {isDemonstration && <DemoModeNotice />}
 
           {stall.photos && stall.photos.length > 0 && (
             <section>
@@ -169,9 +157,9 @@ export function StallDrawer({
               {hours}
             </p>
             <p className="mt-1 text-xs text-gulf/55">
-              {stall.hours_confirmed_at
-                ? (lang === "en" ? "Hours confirmed by vendor" : "ساعات العمل مؤكدة من البائع")
-                : (lang === "en" ? "Hours not yet confirmed by vendor" : "لم يؤكد البائع ساعات العمل بعد")}
+              {isDemonstration
+                ? (lang === "en" ? "Sample hours · illustrative" : "ساعات تجريبية · للتوضيح")
+                : (lang === "en" ? "Hours not verified by BAHRI.AI" : "ساعات غير موثقة من BAHRI.AI")}
             </p>
           </section>
 
