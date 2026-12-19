@@ -83,9 +83,11 @@ export function HomePage({
 
   return (
     <>
-      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        <DemoModeNotice />
-      </div>
+      <section className="bg-paper">
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+          <DemoModeNotice />
+        </div>
+      </section>
       {/* ── Hero: deep-sea teal, wave edge ───────────────────────────── */}
       <section className="hero-sea relative overflow-hidden text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6 lg:pb-20 lg:pt-20">
