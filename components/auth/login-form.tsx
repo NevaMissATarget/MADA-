@@ -32,7 +32,11 @@ export function LoginForm() {
       ? lang === "en"
         ? "Sign-in link expired or opened in a different browser. Please request a fresh link or use Password / Google."
         : "انتهت صلاحية رابط الدخول أو فُتح في متصفح آخر. اطلب رابطاً جديداً أو استخدم كلمة المرور / جوجل."
-      : null,
+      : callbackErr === "role_setup"
+        ? lang === "en"
+          ? "Google sign-in worked, but we couldn't save the selected account type. Please try again or contact support."
+          : "تم تسجيل الدخول عبر جوجل، لكن تعذر حفظ نوع الحساب المختار. حاول مرة أخرى أو تواصل مع الدعم."
+        : null,
   );
   const [working, setWorking] = useState(false);
 

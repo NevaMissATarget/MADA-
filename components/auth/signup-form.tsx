@@ -58,6 +58,16 @@ export function SignupForm() {
           setError(authError.message || t.auth.errGeneric);
           return;
         }
+        // Supabase intentionally returns an obfuscated user with no identities
+        // when this email already belongs to a confirmed account.
+        if (signUpData.user?.identities?.length === 0) {
+          setError(
+            lang === "en"
+              ? "An account with this email already exists. Sign in instead, or use Forgot password if you need to reset it."
+              : "يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول، أو استخدم «نسيت كلمة المرور» لإعادة تعيينها.",
+          );
+          return;
+        }
         // When email confirmation is enabled, Supabase sends the confirmation
         // email as part of signUp. Never send a second OTP request.
         if (signUpData.session) {
@@ -283,12 +293,6 @@ export function SignupForm() {
         </p>
       }
     >
-      <div className="mt-6">
-        <GoogleButton disabled={working} />
-      </div>
-
-      <OrDivider label={t.auth.orEmail} />
-
       <form onSubmit={handleSubmit} noValidate>
         <div className="flex flex-col gap-4">
           <div>
@@ -328,6 +332,21 @@ export function SignupForm() {
               ))}
             </div>
           </fieldset>
+
+          <div className="space-y-2">
+            <p className="text-xs leading-relaxed text-gulf/60">
+              {lang === "en"
+                ? "Choose Buyer or Vendor above before continuing with Google."
+                : "اختر مشتري أو بائع أعلاه قبل المتابعة باستخدام جوجل."}
+            </p>
+            <GoogleButton
+              disabled={working || !role}
+              signupRole={role ?? undefined}
+              nextPath={role === "vendor" ? "/vendor" : "/"}
+            />
+          </div>
+
+          <OrDivider label={t.auth.orEmail} />
 
           <div>
             <label className="label" htmlFor="signup-email">
