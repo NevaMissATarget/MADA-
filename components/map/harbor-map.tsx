@@ -43,9 +43,9 @@ function berthFor(zone: string, index: number) {
 const NODE_W = 128;
 const NODE_H = 58;
 
-function isConfirmedOpen(stall: Stall) {
-  return stall.status === "open" && Boolean(stall.hours_confirmed_at) &&
-    !stall.is_demonstration && !stall.code.startsWith("DEMO-");
+function isSampleAvailable(stall: Stall) {
+  // "open" is an illustrative sample status, not a vendor confirmation.
+  return stall.status === "open";
 }
 
 function truncate(text: string, max: number) {
@@ -131,7 +131,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
 
   const matches = useCallback(
     (stall: Stall) => {
-      if (availability === "open" && !isConfirmedOpen(stall)) return false;
+      if (availability === "open" && !isSampleAvailable(stall)) return false;
       const { list, minP, totalKg } = stallMetrics(stall);
       if (speciesFilter && !list.some((c) => speciesKeyOfCatch(c) === speciesFilter)) {
         return false;
@@ -179,7 +179,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
       if (sortBy === "weight-desc") return mb.totalKg - ma.totalKg;
       if (sortBy === "open-first") {
         const rank = (s: Stall) =>
-          isConfirmedOpen(s) ? 0 : 1;
+          isSampleAvailable(s) ? 0 : 1;
         return rank(a) - rank(b) || a.code.localeCompare(b.code);
       }
       return 0;
@@ -214,12 +214,14 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
           <div>
             <p className="label-mono text-terracotta">
-              {lang === "en" ? "SEAFOOD SELLER DIRECTORY" : "دليل بائعي المأكولات البحرية"}
+              {lang === "en" ? "DEMONSTRATION SEAFOOD DIRECTORY" : "دليل تجريبي للمأكولات البحرية"}
             </p>
             <h2 id="market-heading" className="font-display text-3xl text-gulf sm:text-4xl">
-              {t.market.heading}
+              {lang === "en" ? "Explore Al Mirfa Fish Market" : "استكشف سوق المأكولات البحرية في المرفأ"}
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-gulf/75">{t.market.subheading}</p>
+            <p className="mt-1 max-w-2xl text-sm text-gulf/75">
+              {lang === "en" ? "Demonstration seafood directory." : "دليل تجريبي للمأكولات البحرية."}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a
@@ -231,7 +233,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               {lang === "en" ? "Open All on Google Maps ↗" : "عرض الكل في خرائط جوجل ↗"}
             </a>
             <span className="label-mono text-gulf/70">
-              {isDemoDirectory ? (lang === "en" ? `${stalls.length} SAMPLE STALLS · STATUS UNCONFIRMED` : `${stalls.length} أكشاك تجريبية · الحالة غير مؤكدة`) : `${confirmedOpenCount}/${stalls.length} ${lang === "en" ? "VENDOR-CONFIRMED OPEN" : "مفتوح بتأكيد البائع"}`}
+              {lang === "en" ? "SAMPLE SELLER PROFILES" : "ملفات بائعين تجريبية"}
             </span>
           </div>
         </div>
@@ -300,7 +302,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               <option value="price-asc">{lang === "en" ? "Price: Low → High" : "السعر: الأقل أولاً"}</option>
               <option value="price-desc">{lang === "en" ? "Price: High → Low" : "السعر: الأعلى أولاً"}</option>
               <option value="weight-desc">{lang === "en" ? "Weight: Most Stock" : "الوزن: الأكثر توفراً"}</option>
-              <option value="open-first">{lang === "en" ? "Availability: Open First" : "التوفر: المفتوح أولاً"}</option>
+              <option value="open-first">{lang === "en" ? "Sample availability first (illustrative)" : "التوفر التجريبي أولاً (للتوضيح)"}</option>
             </select>
           </div>
 
@@ -355,7 +357,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
               >
                 {mode === "all"
                   ? (lang === "en" ? "All Stalls" : "كل الأكشاك")
-                  : (lang === "en" ? "Vendor-confirmed open" : "مفتوح بتأكيد البائع")}
+                  : (lang === "en" ? "Sample availability (illustrative)" : "توفر تجريبي (للتوضيح)")}
               </button>
             ))}
             {hasActiveFilters && (
@@ -410,14 +412,14 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              isConfirmedOpen(stall) ? "bg-emerald" : "bg-gulf/25"
+                              isSampleAvailable(stall) ? "bg-terracotta" : "bg-gulf/25"
                             }`}
                           />
                           <span className="label-mono text-xs text-gulf">{stall.code}</span>
                           <span className="text-sm font-medium text-gulf">
                             {lang === "en" ? stall.name_en : stall.name_ar}
                           </span>
-                          {!stall.is_demonstration && stall.contact_verification_status === "approved" && (
+                          {!stall.is_demonstration && !stall.code.startsWith("DEMO-") && stall.contact_verification_status === "approved" && (
                             <span title={lang === "en" ? "Supervisor-verified contact" : "جهة اتصال موثقة بواسطة المشرف"} className="text-[#2785D8]" aria-label={lang === "en" ? "Verified contact" : "جهة اتصال موثقة"}>
                               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1.2 2.4 2.3 1.4-.5 2.7.9 2.5-1.9 1.9-.4 2.7-2.6.7L10 18.8l-2.4-1.6-2.7.1-1.2-2.4-2.3-1.4.5-2.7L1 8.3l1.9-1.9.4-2.7 2.6-.7L10 1.4Zm-1 11.3 5-5-1.1-1.1L9 10.5 7.1 8.6 6 9.7l3 3Z"/></svg>
                             </span>
@@ -517,7 +519,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                     const isSelected = selectedId === stall.id;
                     const stroke = isSelected
                       ? "var(--mada-accent)"
-                      : isConfirmedOpen(stall)
+                      : isSampleAvailable(stall)
                         ? "var(--mada-success)"
                         : stall.status === "auction"
                           ? "var(--mada-map-muted)"
@@ -552,7 +554,7 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
                           {truncate(lang === "en" ? stall.name_en : stall.name_ar, 18)}
                         </text>
                         <text x="10" y="50" className="fill-terracotta text-[9px]">
-                          {isConfirmedOpen(stall) ? (lang === "en" ? "VENDOR-CONFIRMED OPEN" : "مفتوح بتأكيد البائع") : (stall.is_demonstration || stall.code.startsWith("DEMO-") ? (lang === "en" ? "DEMO STATUS" : "حالة تجريبية") : (lang === "en" ? "NOT CONFIRMED OPEN" : "لم يتم تأكيد الفتح"))}
+                          {lang === "en" ? "SAMPLE PROFILE" : "ملف تجريبي"}
                         </text>
                       </g>
                     );

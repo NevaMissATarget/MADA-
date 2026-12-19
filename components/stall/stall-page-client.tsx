@@ -6,6 +6,7 @@ import { MenuBoard } from "@/components/board/menu-board";
 import { BoardActions } from "@/components/board/board-actions";
 import { CatchSellerReviews } from "@/components/reviews/catch-seller-reviews";
 import { mapsDirUrl } from "@/lib/market-shared";
+import { DemoModeNotice } from "@/components/demo/demo-mode-notice";
 import type { Catch, Stall } from "@/types/database";
 
 /**
@@ -22,19 +23,15 @@ export function StallPageClient({
 }) {
   const { t, lang } = useLanguage();
   const isDemonstration = Boolean(stall.is_demonstration) || stall.code.startsWith("DEMO-");
-  const verifiedContact = stall.contact_verification_status === "approved";
+  const verifiedContact = !isDemonstration && stall.contact_verification_status === "approved";
   const publicPhone = verifiedContact ? stall.phone : null;
   const waDigits = publicPhone ? publicPhone.replace(/[^\d]/g, "") : null;
 
   const statusChip = isDemonstration
-    ? (lang === "en" ? "Demo status" : "حالة تجريبية")
-    : stall.status === "closed"
-      ? t.market.legend.closed
-      : stall.status === "auction"
-        ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
-        : stall.hours_confirmed_at
-          ? (lang === "en" ? "Vendor-confirmed open" : "مفتوح بتأكيد البائع")
-          : (lang === "en" ? "Hours unconfirmed" : "ساعات العمل غير مؤكدة");
+    ? (lang === "en" ? "Sample seller profile" : "ملف بائع تجريبي")
+    : stall.status === "auction"
+      ? (lang === "en" ? "Auction proposal · not active" : "مزاد مقترح · غير مفعّل")
+      : (lang === "en" ? "Sample seller profile" : "ملف بائع تجريبي");
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
@@ -82,16 +79,7 @@ export function StallPageClient({
         </a>
       </header>
 
-      {isDemonstration && (
-        <div role="note" className="mt-5 border border-terracotta/50 bg-terracotta/5 px-4 py-3">
-          <p className="label-mono text-terracotta">
-            {lang === "en" ? "DEMONSTRATION PROFILE" : "ملف تجريبي"}
-          </p>
-          <p className="mt-1 text-sm text-gulf/75">
-            {lang === "en" ? "Sample seller profile. This is not a real vendor or live market inventory." : "ملف بائع تجريبي. هذا ليس بائعًا حقيقيًا أو مخزونًا فعليًا في السوق."}
-          </p>
-        </div>
-      )}
+      {isDemonstration && <DemoModeNotice className="mt-5" />}
 
       {stall.photos && stall.photos.length > 0 && (
         <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -110,9 +98,9 @@ export function StallPageClient({
             {lang === "en" ? stall.hours_en : stall.hours_ar}
           </dd>
           <p className="mt-1 text-xs text-gulf/55">
-            {stall.hours_confirmed_at
-              ? (lang === "en" ? "Confirmed by vendor" : "مؤكدة من البائع")
-              : (lang === "en" ? "Not yet confirmed by vendor" : "لم يؤكدها البائع بعد")}
+            {isDemonstration
+              ? (lang === "en" ? "Sample hours · illustrative" : "ساعات تجريبية · للتوضيح")
+              : (lang === "en" ? "Hours not verified in this prototype" : "ساعات غير موثقة في هذا النموذج الأولي")}
           </p>
         </div>
         <div>

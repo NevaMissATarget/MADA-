@@ -56,13 +56,9 @@ export function MenuBoard({
           <span className="font-mono text-sm tracking-[0.15em]">
             {stall.code} · {stall.zone}
             <span
-              className={`ms-3 inline-block px-2 py-0.5 text-[11px] ${
-                isDemonstration || stall.status === "closed" || !stall.hours_confirmed_at
-                  ? "bg-limestone/20"
-                  : "bg-emerald text-white"
-              }`}
+              className="ms-3 inline-block bg-limestone/20 px-2 py-0.5 text-[11px]"
             >
-              {isDemonstration ? "DEMO STATUS" : stall.status === "closed" ? "CLOSED" : stall.status === "auction" ? "AUCTION" : stall.hours_confirmed_at ? "VENDOR-CONFIRMED OPEN" : "HOURS UNCONFIRMED"}
+              SAMPLE SELLER PROFILE
             </span>
           </span>
         </div>
