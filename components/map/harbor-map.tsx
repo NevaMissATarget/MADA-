@@ -205,7 +205,6 @@ export function HarborMap({ initial }: { initial: MarketSnapshot }) {
     setSortBy("bay");
   };
 
-  const confirmedOpenCount = stalls.filter(isConfirmedOpen).length;
   const isDemoDirectory = stalls.some((stall) => stall.is_demonstration || stall.code.startsWith("DEMO-"));
 
   return (
