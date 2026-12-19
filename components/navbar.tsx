@@ -173,6 +173,11 @@ export function Navbar() {
 
           {activeUser ? (
             <div className="hidden items-center gap-2 sm:flex">
+              <Link href={activeUser.role === "vendor" ? "/vendor/enquiries" : "/enquiries"} className="btn btn-ghost btn-sm whitespace-nowrap">
+                {activeUser.role === "vendor"
+                  ? (lang === "ar" ? "استفسارات البائعين" : "Enquiries")
+                  : (lang === "ar" ? "استفساراتي" : "My enquiries")}
+              </Link>
               {activeUser.role === "super_admin" && (
                 <button
                   type="button"
@@ -261,6 +266,15 @@ export function Navbar() {
                   <span className="max-w-[10rem] truncate text-sm text-gulf/80">
                     {activeUser.fullName}
                   </span>
+                  <Link
+                    href={activeUser.role === "vendor" ? "/vendor/enquiries" : "/enquiries"}
+                    className="btn btn-ghost text-xs"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {activeUser.role === "vendor"
+                      ? (lang === "ar" ? "الاستفسارات" : "Enquiries")
+                      : (lang === "ar" ? "استفساراتي" : "My enquiries")}
+                  </Link>
                   {activeUser.role === "super_admin" && (
                     <button
                       type="button"

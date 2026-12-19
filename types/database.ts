@@ -154,6 +154,31 @@ export type VendorReview = {
   updated_at: string;
 };
 
+
+export type EnquiryStatus = "new" | "in_progress" | "responded" | "closed";
+export type EnquiryMessageRole = "buyer" | "vendor";
+export type Enquiry = {
+  id: string;
+  reference_number: number | string;
+  buyer_id: string;
+  vendor_id: string;
+  stall_id: string;
+  catch_id: string | null;
+  listing_snapshot: Record<string, unknown>;
+  initial_message: string;
+  status: EnquiryStatus;
+  created_at: string;
+  updated_at: string;
+};
+export type EnquiryMessage = {
+  id: string;
+  enquiry_id: string;
+  author_id: string;
+  author_role: EnquiryMessageRole;
+  body: string;
+  created_at: string;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -173,6 +198,18 @@ export interface Database {
         Row: VendorReview;
         Insert: Partial<VendorReview>;
         Update: Partial<VendorReview>;
+        Relationships: [];
+      };
+      enquiries: {
+        Row: Enquiry;
+        Insert: Partial<Enquiry>;
+        Update: Partial<Enquiry>;
+        Relationships: [];
+      };
+      enquiry_messages: {
+        Row: EnquiryMessage;
+        Insert: Partial<EnquiryMessage>;
+        Update: Partial<EnquiryMessage>;
         Relationships: [];
       };
       catches: {
@@ -207,7 +244,17 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      create_enquiry_message: {
+        Args: {
+          p_enquiry_id: string;
+          p_author_id: string;
+          p_author_role: EnquiryMessageRole;
+          p_body: string;
+        };
+        Returns: EnquiryMessage;
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
